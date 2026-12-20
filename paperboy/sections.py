@@ -103,7 +103,7 @@ def feeds_for(section: str, profile: dict) -> list[str]:
         return [f"{BBC}/news/health/rss.xml", google_news_topic("HEALTH")]
     if section == "sports":
         sport = (profile.get("sport") or "").strip().lower()
-        return SPORT_FEEDS.get(sport, ["https://www.espn.com/espn/rss/news"]) + \
+        return SPORT_FEEDS.get(sport, [f"{BBC}/sport/rss.xml", "https://www.espn.com/espn/rss/news"]) + \
             [google_news_search(f"{sport or 'sports'} news")]
     if section == "world":
         return [f"{BBC}/news/world/rss.xml", google_news_topic("WORLD")]

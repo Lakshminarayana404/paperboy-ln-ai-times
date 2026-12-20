@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import time
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -21,6 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from .sections import ADVICE_DISCLAIMERS, EXPLAINER_PAGES, SECTIONS, feeds_for, section_emoji
 
 MAX_PAGES = 6
+TECH_PAGES = {"career", "ai", "jobs"}
 MAIN_STORIES = 2
 QUICK_BITES = 3
 FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
@@ -41,11 +43,17 @@ def build_page(key: str, profile: dict, editor: Editor, offline: bool = False) -
         stories = fetch(feeds_for(key, profile))
     with_photos = sum(1 for s in stories if s.image)
     print(f"  {title}: {len(stories)} candidates ({with_photos} with photos)")
-    args = (profile, title, desc, stories, MAIN_STORIES, QUICK_BITES, key in EXPLAINER_PAGES)
-    try:
-        edited = editor.edit_page(*args)
-    except Exception as exc:  # if the AI call fails, still deliver a clean page
-        print(f"  ! editor failed for {title}: {exc}; using plain layout")
+    args = (profile, title, desc, stories, MAIN_STORIES, QUICK_BITES, key in EXPLAINER_PAGES, key in TECH_PAGES)
+    edited = None
+    for attempt in range(2):  # the AI is sometimes busy: wait and try the page once more
+        try:
+            edited = editor.edit_page(*args)
+            break
+        except Exception as exc:
+            print(f"  ! editor failed for {title} (try {attempt + 1}): {exc}")
+            if attempt == 0:
+                time.sleep(45)
+    if edited is None:  # still deliver a clean page without AI
         edited = OfflineEditor().edit_page(*args)
     return {"key": key, "title": title, "emoji": section_emoji(key, profile),
             "disclaimer": ADVICE_DISCLAIMERS.get(key), **edited}
@@ -53,7 +61,7 @@ def build_page(key: str, profile: dict, editor: Editor, offline: bool = False) -
 
 def build_pages(profile: dict, editor: Editor, offline: bool = False) -> list[dict]:
     keys = [s for s in profile.get("sections", []) if s in SECTIONS][:MAX_PAGES]
-    with ThreadPoolExecutor(max_workers=3) as pool:  # pages are built in parallel to stay fast
+    with ThreadPoolExecutor(max_workers=2) as pool:  # pages are built in parallel to stay fast
         return list(pool.map(lambda k: build_page(k, profile, editor, offline), keys))
 
 

@@ -31,6 +31,7 @@ Prefer stories with a photo for the lead and main stories.
 Write in simple English: short sentences, everyday words, explain any jargon in a few words.
 Only use facts from the candidate text. Never add numbers, names or claims that are not there.
 "example" and "flow" may illustrate the idea in general terms, but must not invent facts about the news.
+{page_rules}
 
 Return JSON only, in this shape:
 {{
@@ -63,6 +64,13 @@ EXPLAINER = ('{"title": "Learn in 2 minutes: <one concept from today\'s stories>
              '"steps": ["3-4 short steps or parts of the concept"]}')
 
 
+TECH_RULES = ("This is a tech page: give the lead a \"flow\" when the story is about how something works, "
+              "and make \"why\" practical for the reader's job and tech stack.")
+GENERAL_RULES = ("This is NOT a tech page: do not mention the reader's job or tech stack. \"why\" should say why it "
+                 "matters to an ordinary person (money, safety, family, daily life, or simply why fans care). "
+                 "\"flow\" must be [] unless the story is a real step-by-step process (like a visa or law process).")
+
+
 class Editor:
     def __init__(self, api_key: str | None = None, model: str | None = None):
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY", "")
@@ -87,7 +95,7 @@ class Editor:
         return flash[0]
 
     def edit_page(self, profile: dict, page: str, desc: str, stories: list[Story],
-                  n_main: int = 2, n_quick: int = 3, explainer: bool = False) -> dict:
+                  n_main: int = 2, n_quick: int = 3, explainer: bool = False, tech: bool = True) -> dict:
         if not stories:
             return {"brief": "", "lead": None, "stories": [], "quick": [], "explainer": None}
         name = profile.get("name") or "Reader"
@@ -98,6 +106,7 @@ class Editor:
             stack=profile.get("tech_stack") or "not specified",
             page=page, desc=desc, n_main=n_main, n_quick=n_quick,
             explainer_spec=EXPLAINER if explainer else "null",
+            page_rules=TECH_RULES if tech else GENERAL_RULES,
             candidates="\n".join(s.as_prompt_line(i) for i, s in enumerate(stories[:20])),
         )
         return self._validate(self._call(prompt), stories, n_main, n_quick)
@@ -121,7 +130,7 @@ class Editor:
                 self._no_thinking = False
                 continue
             if r.status_code in (429, 500, 503):  # rate limit or busy: wait and retry
-                time.sleep(15 * (attempt + 1))
+                time.sleep(20 * (attempt + 1))
                 continue
             r.raise_for_status()
             parts = r.json()["candidates"][0]["content"]["parts"]
@@ -184,7 +193,7 @@ class Editor:
 class OfflineEditor(Editor):
     """No-AI fallback for tests and when the AI is down: a clean layout from the stories as they are."""
 
-    def edit_page(self, profile, page, desc, stories, n_main=2, n_quick=3, explainer=False):
+    def edit_page(self, profile, page, desc, stories, n_main=2, n_quick=3, explainer=False, tech=True):
         # Put stories with photos and real summaries first, so the page still looks like a newspaper.
         ranked = sorted(stories[:20], key=lambda s: (not s.image, len(s.summary) < 80))
 
