@@ -8,7 +8,7 @@
 </head>
 {%- set serif = "Georgia,'Times New Roman',Times,serif" -%}
 {%- set sans = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" -%}
-{%- set colors = {"career":"#b3261e","ai":"#5b2a86","immigration":"#0b5394","jobs":"#1b6e3a","health":"#0f7c7c",
+{%- set colors = {"career":"#b3261e","ai":"#5b2a86","startups":"#d0461b","immigration":"#0b5394","jobs":"#1b6e3a","health":"#0f7c7c",
                   "sports":"#c25e00","world":"#1f3b57","business":"#7a5c00","local":"#6d2e46","entertainment":"#a0236c"} -%}
 <body style="margin:0;padding:0;background:#ece6d9;">
 <div style="display:none;max-height:0;overflow:hidden;">{{ teaser }}</div>
@@ -179,7 +179,9 @@
 <tr><td style="padding:16px 22px 0;">
   <div style="font:700 12px {{ sans }};letter-spacing:1px;color:#555;padding-bottom:6px;">🏗️ ARCHITECTURE: {{ L.diagram_title | upper }}</div>
   {%- if L.diagram_url %}
-  <img src="{{ L.diagram_url }}" alt="{{ L.diagram_title }}: {{ L.diagram_nodes | join(' → ') }}" width="636" style="display:block;width:100%;max-width:636px;height:auto;border:1px solid #ddd;background:#fffdf7;">
+  <div style="text-align:center;border:1px solid #ddd;background:#fffdf7;padding:8px;">
+  <img src="{{ L.diagram_url }}" alt="{{ L.diagram_title }}: {{ L.diagram_nodes | join(' → ') }}" style="display:inline-block;max-width:100%;max-height:640px;height:auto;border:0;">
+  </div>
   {%- else %}
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
     {%- for n in L.diagram_nodes %}

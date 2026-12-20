@@ -145,18 +145,18 @@ def mermaid_url(diagram: dict, color: str = "#b3261e") -> str:
     ids = {i for i, _ in nodes}
     if len(nodes) < 3:
         return ""
-    lines = ["flowchart LR"]
+    lines = ["flowchart TD" if len(nodes) > 4 else "flowchart LR"]  # tall layout stays readable on phones
     lines += [f'  {i}["{label}"]' for i, label in nodes]
     for e in diagram.get("edges") or []:
         a, b = re.sub(r"\W", "", str(e.get("from", ""))), re.sub(r"\W", "", str(e.get("to", "")))
         if a in ids and b in ids:
             lab = _clean_label(e.get("label"), 24) if str(e.get("label") or "").strip() else ""
             lines.append(f"  {a} -->|{lab}| {b}" if lab else f"  {a} --> {b}")
-    lines.append(f"  classDef d fill:#fffdf7,stroke:{color},stroke-width:2px,color:#111,font-size:15px")
+    lines.append(f"  classDef d fill:#fffdf7,stroke:{color},stroke-width:2px,color:#111,font-size:22px")
     lines.append(f"  class {','.join(i for i, _ in nodes)} d")
     code = "\n".join(lines)
     enc = base64.urlsafe_b64encode(code.encode()).decode().rstrip("=")
-    return f"https://mermaid.ink/img/{enc}?type=png&bgColor=fffdf7&width=1200"
+    return f"https://mermaid.ink/img/{enc}?type=png&bgColor=fffdf7"
 
 
 def image_works(url: str) -> bool:
