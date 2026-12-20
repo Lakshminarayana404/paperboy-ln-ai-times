@@ -1,5 +1,5 @@
 {
-  "name": "Dhanashree",
+  "name": "Alex Rivera",
   "email": "reader@example.com",
   "role": "Data Engineer",
   "experience_years": 3,
@@ -12,7 +12,7 @@
     "sports"
   ],
   "sport": "cricket",
-  "city": "Los Angeles",
-  "timezone": "America/Los_Angeles",
+  "city": "Phoenix",
+  "timezone": "America/Phoenix",
   "delivery_hour": 8
 }

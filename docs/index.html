@@ -49,7 +49,7 @@ button:disabled{opacity:.6}
 <h2>Get your own morning newspaper</h2>
 <p>Tell us who you are and choose your pages. Every morning an AI editor reads the news, picks what matters to you and sends it to your inbox in a few minutes' read.</p>
 <div class="row">
- <div><label for="name">Your name</label><input id="name" name="name" autocomplete="given-name" required maxlength="80" placeholder="Dhanashree"></div>
+ <div><label for="name">Your name</label><input id="name" name="name" autocomplete="given-name" required maxlength="80" placeholder="Elon Musk"></div>
  <div><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="120" placeholder="you@example.com"></div>
 </div>
 <div class="row">
@@ -132,6 +132,7 @@ $("tz").innerHTML=zones.map(z=>`<option ${z===mine?"selected":""}>${z}</option>`
 const d=new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
 $("today").textContent=d;$("pDate").textContent=d;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const picked=()=>[...box.querySelectorAll("input:checked")].map(i=>i.value);
 function draw(){
  const name=($("name").value.trim().split(/\s+/)[0]||"Reader");
@@ -159,11 +160,11 @@ $("f").addEventListener("submit",async e=>{
  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)){show("Please enter a valid email address.");return}
  if(!body.sections.length){show("Please pick at least one page.");return}
  const cfg=window.PAPERBOY||{};
- if(!cfg.supabaseUrl||!cfg.supabaseAnonKey){show(`Demo mode: "The ${body.name.split(" ")[0]} Times" looks great! Sign-ups open soon.`);return}
+ if(!cfg.supabaseUrl||!cfg.supabaseAnonKey){show(`Demo mode: "The ${cap(body.name.split(" ")[0])} Times" looks great! Sign-ups open soon.`);return}
  $("go").disabled=true;
  try{
   const r=await fetch(`${cfg.supabaseUrl}/rest/v1/subscribers`,{method:"POST",headers:{apikey:cfg.supabaseAnonKey,Authorization:`Bearer ${cfg.supabaseAnonKey}`,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(body)});
-  if(r.ok){show(`You're in, ${body.name.split(" ")[0]}! Check your inbox (and spam folder) for one email to confirm. Your first paper arrives the next morning.`);f.reset();draw()}
+  if(r.ok){show(`You're in, ${cap(body.name.split(" ")[0])}! Check your inbox (and spam folder) for one email to confirm. Your first paper arrives the next morning.`);f.reset();draw()}
   else if(r.status===409){show("This email is already signed up. Check your inbox for the confirmation email.")}
   else{show("Something went wrong. Please try again in a minute.")}
  }catch(err){show("Couldn't reach the server. Please check your connection and try again.")}

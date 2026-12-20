@@ -8,7 +8,7 @@ from paperboy.main import FIXTURES, build_pages
 from paperboy.editor import OfflineEditor
 from paperboy.sections import SECTIONS, feeds_for
 
-PROFILE = {"name": "dhanashree k", "role": "Data Engineer", "tech_stack": "Python, Spark",
+PROFILE = {"name": "alex rivera", "role": "Data Engineer", "tech_stack": "Python, Spark",
            "sections": ["career", "ai", "immigration", "sports"], "sport": "cricket"}
 
 
@@ -36,7 +36,7 @@ def test_editor_drops_invented_or_duplicate_picks():
 def test_offline_edition_renders_with_disclaimer_and_name():
     pages = build_pages(PROFILE, OfflineEditor(), offline=True)
     html = render.render(PROFILE, pages, datetime(2026, 12, 21, 8, tzinfo=ZoneInfo("America/Phoenix")))
-    assert "The Dhanashree Times" in html
+    assert "The Alex Times" in html
     assert "Data Engineer Today" in html
     assert "not legal advice" in html
     assert "<script" not in html.lower()

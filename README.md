@@ -4,7 +4,7 @@
 
 Remember the paperboy who threw the newspaper at your door every morning? Your father read the front page, then the sports page, then the local pages. Paperboy LN AI Times brings that back for a generation that reads on phones: you tell it who you are, and every morning an AI editor puts together a newspaper written **just for you**.
 
-A data engineer gets *The Dhanashree Times: Data Engineer Edition*, with a page on what's new in data engineering, a page on AI innovation, an Immigration Watch page, and her cricket scores.
+A data engineer gets *The Alex Times: Data Engineer Edition*, with a page on what's new in data engineering, a page on AI innovation, an Immigration Watch page, and her cricket scores.
 
 | Sign up in a minute | Your paper every morning |
 |---|---|
