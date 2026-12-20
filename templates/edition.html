@@ -39,6 +39,11 @@
       {%- if p.lead %} — {{ p.lead.headline }}{% endif %}
     </td></tr>
   {%- endfor %}
+  {%- if lesson %}
+    <tr><td style="padding:5px 0;border-bottom:1px dotted #cfc6b4;font:14px/1.4 {{ serif }};color:#222;">
+      <span style="font-size:16px;">🎓</span> <b style="color:#0d6b4f;">Daily Engineering Classroom</b> — {% if lesson.day < 10000 %}Day {{ lesson.day }}: {% endif %}{{ lesson.title }}
+    </td></tr>
+  {%- endif %}
   </table>
 </td></tr>
 
@@ -152,6 +157,96 @@
 <tr><td style="padding:8px 22px 0;font:italic 12px {{ sans }};color:#8a8a8a;">⚠️ {{ p.disclaimer }}</td></tr>
 {%- endif %}
 {%- endfor %}
+
+{%- if lesson %}{% set L = lesson %}{% set c = "#0d6b4f" %}
+<!-- DAILY ENGINEERING CLASSROOM -->
+<tr><td style="padding:26px 22px 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    <td style="background:{{ c }};color:#fff;padding:7px 12px;font:800 15px {{ sans }};letter-spacing:1px;text-transform:uppercase;">🎓&nbsp; Daily Engineering Classroom</td>
+    <td align="right" style="background:{{ c }};color:#fff;padding:7px 12px;font:11px {{ sans }};">TODAY'S LESSON</td>
+  </tr></table>
+</td></tr>
+<tr><td style="padding:14px 22px 0;">
+  <div style="font:800 11px {{ sans }};color:{{ c }};letter-spacing:1.5px;text-transform:uppercase;">Topic: {{ L.topic }}</div>
+  <div style="font:800 28px/1.15 {{ serif }};color:#111;padding:4px 0 10px;">{{ L.title }}</div>
+  {%- if L.story %}
+  <div style="font:italic 16px/1.6 {{ serif }};color:#333;border-left:3px solid {{ c }};padding:2px 0 2px 12px;">📖 {{ L.story }}</div>
+  {%- endif %}
+  <div style="font:16px/1.6 {{ serif }};color:#222;padding:12px 0 0;">{{ L.concept }}</div>
+</td></tr>
+
+{%- if L.diagram_url or L.diagram_nodes %}
+<tr><td style="padding:16px 22px 0;">
+  <div style="font:700 12px {{ sans }};letter-spacing:1px;color:#555;padding-bottom:6px;">🏗️ ARCHITECTURE: {{ L.diagram_title | upper }}</div>
+  {%- if L.diagram_url %}
+  <img src="{{ L.diagram_url }}" alt="{{ L.diagram_title }}: {{ L.diagram_nodes | join(' → ') }}" width="636" style="display:block;width:100%;max-width:636px;height:auto;border:1px solid #ddd;background:#fffdf7;">
+  {%- else %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    {%- for n in L.diagram_nodes %}
+    <td align="center" style="background:#eef7f2;border:1.5px solid {{ c }};border-radius:6px;padding:8px 4px;font:600 12px/1.3 {{ sans }};color:#222;">{{ n }}</td>
+    {%- if not loop.last %}<td align="center" style="width:16px;font:800 16px {{ sans }};color:{{ c }};">→</td>{% endif %}
+    {%- endfor %}
+  </tr></table>
+  {%- endif %}
+</td></tr>
+{%- endif %}
+
+{%- if L.example %}
+<tr><td style="padding:16px 22px 0;">
+  <div style="font:700 12px {{ sans }};letter-spacing:1px;color:#555;padding-bottom:6px;">🧪 EXAMPLE: {{ L.example.title | upper }}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:6px;">
+    <tr><td style="background:#1e1e1e;color:#7ee787;font:700 11px {{ sans }};letter-spacing:1px;padding:8px 12px 0;">▶ {{ L.example.input_label | upper }}</td></tr>
+    <tr><td style="background:#1e1e1e;padding:6px 12px 12px;"><pre style="margin:0;white-space:pre-wrap;word-break:break-word;font:13px/1.5 Menlo,Consolas,'Courier New',monospace;color:#e6e6e6;">{{ L.example.input }}</pre></td></tr>
+    {%- if L.example.output %}
+    <tr><td style="background:#0f2f22;color:#7ee787;font:700 11px {{ sans }};letter-spacing:1px;padding:8px 12px 0;">◀ {{ L.example.output_label | upper }}</td></tr>
+    <tr><td style="background:#0f2f22;padding:6px 12px 12px;"><pre style="margin:0;white-space:pre-wrap;word-break:break-word;font:13px/1.5 Menlo,Consolas,'Courier New',monospace;color:#d8f5e3;">{{ L.example.output }}</pre></td></tr>
+    {%- endif %}
+  </table>
+</td></tr>
+{%- endif %}
+
+{%- if L.steps %}
+<tr><td style="padding:16px 22px 0;">
+  <div style="font:700 12px {{ sans }};letter-spacing:1px;color:#555;padding-bottom:6px;">👣 TRY IT YOURSELF TODAY</div>
+  <table role="presentation" cellpadding="0" cellspacing="0">
+  {%- for st in L.steps %}
+    <tr><td valign="top" style="font:800 13px {{ sans }};color:#fff;background:{{ c }};width:22px;height:22px;line-height:22px;text-align:center;border-radius:11px;">{{ loop.index }}</td>
+        <td style="font:15px/1.45 {{ serif }};color:#222;padding:2px 0 8px 10px;">{{ st }}</td></tr>
+  {%- endfor %}
+  </table>
+</td></tr>
+{%- endif %}
+
+<tr><td style="padding:8px 22px 0;">
+  {%- if L.real_world %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;"><tr>
+    <td style="background:#e9f3ff;border-left:4px solid #2f7de1;padding:10px 12px;font:15px/1.5 {{ serif }};color:#333;">
+      <b style="font-family:{{ sans }};font-size:12px;letter-spacing:1px;color:#1d5aa8;">🌍 IN THE REAL WORLD</b><br>{{ L.real_world }}</td></tr></table>
+  {%- endif %}
+  {%- if L.tip %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;"><tr>
+    <td style="background:#fff4d6;border-left:4px solid #e0a800;padding:10px 12px;font:15px/1.5 {{ serif }};color:#333;">
+      <b style="font-family:{{ sans }};font-size:12px;letter-spacing:1px;color:#8a6500;">⭐ PRO TIP</b><br>{{ L.tip }}</td></tr></table>
+  {%- endif %}
+</td></tr>
+
+{%- if L.quiz %}
+<tr><td style="padding:18px 22px 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:2px solid #111;background:#fbf7ee;"><tr><td style="padding:12px 14px;">
+    <div style="font:800 12px {{ sans }};letter-spacing:1px;color:{{ c }};">✍️ QUICK QUIZ · TAP AN ANSWER TO CHECK IT</div>
+    {%- for q in L.quiz %}{% set qi = loop.index %}
+    <div style="font:700 16px/1.4 {{ serif }};color:#111;padding:12px 0 6px;">Q{{ qi }}. {{ q.q }}</div>
+    {%- for o in q.options %}
+    <a href="{{ q.links[loop.index0] }}" style="display:block;text-decoration:none;color:#222;background:#fff;border:1px solid #cfc6b4;border-radius:6px;padding:8px 10px;margin:0 0 6px;font:14px/1.4 {{ sans }};">
+      <b style="color:{{ c }};">{{ "ABCD"[loop.index0] }}.</b> {{ o }}</a>
+    {%- endfor %}
+    {%- endfor %}
+    <div style="font:11px/1.5 {{ sans }};color:#999;padding-top:8px;">Answers: {% for q in L.quiz %}Q{{ loop.index }}-{{ "ABCD"[q.answer] }}{% if not loop.last %} · {% endif %}{% endfor %}</div>
+  </td></tr></table>
+</td></tr>
+{%- endif %}
+<tr><td style="padding:12px 22px 0;font:italic 14px {{ serif }};color:#555;">📅 Tomorrow in class: <b>{{ L.tomorrow }}</b></td></tr>
+{%- endif %}
 
 <!-- FOOTER -->
 <tr><td style="padding:26px 22px 18px;">

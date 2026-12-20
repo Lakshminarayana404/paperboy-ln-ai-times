@@ -47,7 +47,7 @@ def test_offline_edition_renders_with_disclaimer_and_name():
     pages = build_pages(PROFILE, OfflineEditor(), offline=True)
     html = render.render(PROFILE, pages, datetime(2026, 12, 21, 8, tzinfo=ZoneInfo("America/Phoenix")))
     assert "The Alex Times" in html
-    assert "Data Engineer Today" in html
+    assert "Your Skills Radar" in html and "US News" in html
     assert "not legal advice" in html
     assert "<script" not in html.lower()
 
@@ -59,3 +59,36 @@ def test_html_is_escaped():
               "lead": lead, "stories": [], "quick": [], "explainer": None}]
     html = render.render(PROFILE, pages, datetime(2026, 12, 21))
     assert "<script>alert(1)" not in html
+
+
+from datetime import date
+from paperboy import classroom
+from paperboy.sections import plan_pages
+
+
+def test_tech_readers_get_ai_startups_and_skills_pages_first():
+    keys = plan_pages({"role": "AI Engineer", "tech_stack": "Python, GCP", "sections": ["sports", "immigration"]})
+    assert keys == ["ai", "startups", "career", "immigration", "sports"]
+    assert plan_pages({"role": "Teacher", "sections": ["sports"]}) == ["sports"]
+
+
+def test_classroom_moves_to_a_new_topic_each_day():
+    p = {"role": "AI Engineer", "tech_stack": "Python, GCP, LangGraph", "created_at": "2026-12-20T10:00:00+00:00"}
+    t1, nxt, day = classroom.topic_for(p, date(2026, 12, 20))
+    t2, _, day2 = classroom.topic_for(p, date(2026, 12, 21))
+    assert day == 1 and day2 == 2 and t1 != t2 and nxt == t2
+
+
+def test_lesson_validation_and_quiz_links():
+    data = {"title": "T", "concept": "C",
+            "diagram": {"title": "D", "nodes": [{"id": "A", "label": "Client"}, {"id": "B", "label": "API [x]"},
+                                                {"id": "C", "label": "DB"}],
+                        "edges": [{"from": "A", "to": "B", "label": "HTTP"}, {"from": "B", "to": "Z"}]},
+            "quiz": [{"q": "Q?", "options": ["a", "b", "c", "d"], "answer": 2, "why": "w"},
+                     {"q": "bad", "options": ["a"], "answer": 0}]}
+    L = classroom.validate(data, "https://site.example")
+    assert L["diagram_url"].startswith("https://mermaid.ink/img/")
+    assert len(L["quiz"]) == 1 and L["quiz"][0]["links"][2].startswith("https://site.example/answer.html#")
+    import base64
+    code = base64.urlsafe_b64decode(L["diagram_url"].split("/img/")[1].split("?")[0] + "==").decode()
+    assert "B -->" not in code.split("A -->")[0] and "Z" not in code and "[x]" not in code

@@ -16,7 +16,8 @@ def paper_name(profile: dict) -> tuple[str, str]:
     return f"The {first} Times", (f"{role} Edition" if role else "Morning Edition")
 
 
-def render(profile: dict, pages: list[dict], when: datetime, unsubscribe_url: str = "#") -> str:
+def render(profile: dict, pages: list[dict], when: datetime, unsubscribe_url: str = "#",
+           lesson: dict | None = None) -> str:
     title, edition = paper_name(profile)
     return _env.get_template("edition.html").render(
         title=title,
@@ -25,6 +26,7 @@ def render(profile: dict, pages: list[dict], when: datetime, unsubscribe_url: st
         pages=[p for p in pages if p.get("lead")],
         teaser=" · ".join(p["lead"]["headline"] for p in pages if p.get("lead"))[:180],
         unsubscribe_url=unsubscribe_url,
+        lesson=lesson,
     )
 
 

@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quiz answer · Paperboy LN AI Times</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@800;900&family=Source+Serif+4:wght@400;700&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f3efe6;color:#141414;font:18px/1.6 "Source Serif 4",Georgia,serif;display:grid;place-items:center;min-height:100vh;padding:20px;box-sizing:border-box}
+main{max-width:600px;width:100%}
+h1{font:900 clamp(28px,5vw,44px)/1.05 "Playfair Display",Georgia,serif;margin:0 0 6px;text-align:center}
+.sub{text-align:center;font:600 12px Inter,sans-serif;letter-spacing:1.5px;color:#0d6b4f;border-bottom:4px double #1a1a1a;padding-bottom:12px;margin-bottom:20px}
+.verdict{font:900 30px "Playfair Display",Georgia,serif;margin:0 0 8px}
+.ok{color:#0d6b4f}.no{color:#b3261e}
+.q{font-weight:700;margin:0 0 12px}
+.opt{font:15px/1.4 Inter,sans-serif;border:1px solid #cfc6b4;background:#fff;border-radius:8px;padding:10px 12px;margin:0 0 8px}
+.opt.right{border:2px solid #0d6b4f;background:#eef7f2}.opt.wrong{border:2px solid #b3261e;background:#fdeeee}
+.why{background:#fff4d6;border-left:4px solid #e0a800;padding:12px 14px;margin-top:14px}
+a{color:#b3261e}.back{text-align:center;font:14px Inter,sans-serif;margin-top:20px}
+</style></head>
+<body><main>
+<h1>Paperboy LN AI Times</h1><div class="sub">🎓 DAILY ENGINEERING CLASSROOM · QUIZ</div>
+<div id="out"><p>Loading your answer…</p></div>
+<p class="back"><a href="./">Paperboy LN AI Times · get your own daily paper</a></p>
+</main>
+<script>
+{
+const out=document.getElementById("out");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+try{
+  let b=location.hash.slice(1).replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";
+  const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))));
+  const right=d.c===d.a;
+  out.innerHTML=`<div class="verdict ${right?"ok":"no"}">${right?"✅ Correct, well done!":"❌ Not quite. Here's the answer."}</div>
+  <p class="q">${esc(d.q)}</p>`+
+  d.o.map((o,i)=>`<div class="opt ${i===d.a?"right":(i===d.c?"wrong":"")}"><b>${"ABCD"[i]}.</b> ${esc(o)}${i===d.a?" ✔":""}${i===d.c&&!right?" (your answer)":""}</div>`).join("")+
+  (d.w?`<div class="why"><b>Why:</b> ${esc(d.w)}</div>`:"");
+}catch(e){out.innerHTML="<p>This quiz link looks broken. Please tap an answer in your newspaper email again.</p>"}
+}
+</script></body></html>

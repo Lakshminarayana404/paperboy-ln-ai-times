@@ -4,7 +4,7 @@
 
 Remember the paperboy who threw the newspaper at your door every morning? Your father read the front page, then the sports page, then the local pages. Paperboy LN AI Times brings that back for a generation that reads on phones: you tell it who you are, and every morning an AI editor puts together a newspaper written **just for you**.
 
-A data engineer gets *The Alex Times: Data Engineer Edition*, with a page on what's new in data engineering, a page on AI innovation, an Immigration Watch page, and her cricket scores.
+A data engineer gets *The Alex Times: Data Engineer Edition*, with AI world news, startup stories, updates for her Python and Spark skills, US news, sports, and a daily classroom lesson with a quiz.
 
 | Sign up in a minute | Your paper every morning |
 |---|---|
@@ -37,20 +37,22 @@ flowchart LR
 
 | Page | What's on it |
 |---|---|
-| **{Your role} Today** | New concepts and practices for your role and tech stack |
-| AI Innovation | New models, tools and research |
-| Immigration Watch | H-1B, OPT / STEM OPT, green card and visa news |
+| AI World News | The biggest AI launches, research and company moves, with photos, "why it matters" and how-it-works diagrams |
+| Innovation & Startup Stories | New apps and the people and teams who built them |
+| Your Skills Radar | Updates for the reader's own skills and cloud platform (e.g. GCP, Python, LangGraph) |
 | Jobs & Industry | Hiring and industry moves for your role |
+| US News | Top US news, with a focus on visas and work rules |
 | Health & Wellness | Health news and simple wellness ideas |
-| Sports | Your favourite sport |
+| Sports | Your favourite sport first, plus the day's biggest news from every sport |
 | World Headlines · Business & Markets · Your City · Movies & Entertainment | The rest of the paper |
+| 🎓 **Daily Engineering Classroom** (every edition) | One new topic a day from the reader's role and skills: a simple story, an architecture diagram, a request/response or code example, and a quiz you can tap |
 
 ## AI design choices
 
 - **The AI can't invent news.** The model only *chooses* from stories we actually fetched, and must answer with each story's index. Picks that don't match a real story are dropped, and every summary links to its original source.
 - **Grounded summaries.** The prompt allows only facts from the story text: no new names, numbers or claims.
 - **Graceful fallback.** If the AI call fails or hits a rate limit, the reader still gets that page's headlines.
-- **Safety notes.** Immigration, health and business pages carry a "news only, not advice" note.
+- **Safety notes.** US News, health and business pages carry a "news only, not advice" note.
 - **Respect for publishers.** Short summaries with prominent "Read the full story" links. No full articles are copied.
 
 ## Tech stack (all free tiers)

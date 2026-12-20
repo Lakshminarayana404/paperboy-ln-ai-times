@@ -19,10 +19,10 @@ from .editor import Editor, OfflineEditor
 from .feeds import Story, fetch, parse_feed
 from concurrent.futures import ThreadPoolExecutor
 
-from .sections import ADVICE_DISCLAIMERS, EXPLAINER_PAGES, SECTIONS, feeds_for, section_emoji
+from . import classroom
+from .sections import ADVICE_DISCLAIMERS, EXPLAINER_PAGES, SECTIONS, feeds_for, plan_pages, rules_for, section_emoji
 
 MAX_PAGES = 6
-TECH_PAGES = {"career", "ai", "jobs"}
 MAIN_STORIES = 2
 QUICK_BITES = 3
 FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
@@ -34,8 +34,6 @@ def site(path: str, token: str) -> str:
 
 def build_page(key: str, profile: dict, editor: Editor, offline: bool = False) -> dict:
     title, emoji, desc = SECTIONS[key]
-    if key == "career" and profile.get("role"):
-        title = f"{profile['role'].strip().title()} Today"
     if offline:
         fx = FIXTURES / f"{key}.xml"
         stories: list[Story] = parse_feed(fx.read_bytes()) if fx.exists() else []
@@ -43,7 +41,7 @@ def build_page(key: str, profile: dict, editor: Editor, offline: bool = False) -
         stories = fetch(feeds_for(key, profile))
     with_photos = sum(1 for s in stories if s.image)
     print(f"  {title}: {len(stories)} candidates ({with_photos} with photos)")
-    args = (profile, title, desc, stories, MAIN_STORIES, QUICK_BITES, key in EXPLAINER_PAGES, key in TECH_PAGES)
+    args = (profile, title, desc, stories, MAIN_STORIES, QUICK_BITES, key in EXPLAINER_PAGES, rules_for(key, profile))
     edited = None
     for attempt in range(2):  # the AI is sometimes busy: wait and try the page once more
         try:
@@ -60,9 +58,25 @@ def build_page(key: str, profile: dict, editor: Editor, offline: bool = False) -
 
 
 def build_pages(profile: dict, editor: Editor, offline: bool = False) -> list[dict]:
-    keys = [s for s in profile.get("sections", []) if s in SECTIONS][:MAX_PAGES]
+    keys = plan_pages(profile, MAX_PAGES)
     with ThreadPoolExecutor(max_workers=2) as pool:  # pages are built in parallel to stay fast
         return list(pool.map(lambda k: build_page(k, profile, editor, offline), keys))
+
+
+def build_lesson(profile: dict, editor: Editor, today, offline: bool = False) -> dict | None:
+    """The Daily Engineering Classroom at the end of every paper."""
+    if offline or isinstance(editor, OfflineEditor):
+        return None
+    for attempt in range(2):
+        try:
+            lesson = classroom.build_lesson(editor, profile, today, os.environ.get("SITE_URL", "https://example.com"))
+            if lesson:
+                print(f"  Classroom day {lesson['day']}: {lesson['topic']}")
+                return lesson
+        except Exception as exc:
+            print(f"  ! classroom failed (try {attempt + 1}): {exc}")
+            time.sleep(30)
+    return None
 
 
 def confirm_email(sub: dict) -> str:
@@ -106,12 +120,13 @@ def run(now_utc: datetime | None = None):
             continue
         print(f"edition for subscriber {sub['id']}")
         pages = build_pages(sub, editor)
+        lesson = build_lesson(sub, editor, local.date())
         unsub = site("unsubscribe.html", sub["token"])
         if os.environ.get("SAVE_HTML_DIR"):  # keep a copy of the edition for test screenshots
             Path(os.environ["SAVE_HTML_DIR"]).mkdir(parents=True, exist_ok=True)
-            Path(os.environ["SAVE_HTML_DIR"], "edition.html").write_text(render.render(sub, pages, local, unsub))
+            Path(os.environ["SAVE_HTML_DIR"], "edition.html").write_text(render.render(sub, pages, local, unsub, lesson))
         try:
-            mail.send(sub["email"], render.subject(sub, local), render.render(sub, pages, local, unsub), unsub)
+            mail.send(sub["email"], render.subject(sub, local), render.render(sub, pages, local, unsub, lesson), unsub)
         except Exception as exc:
             print(f"! edition failed for subscriber {sub['id']}: {exc}")
             failures += 1
@@ -127,7 +142,8 @@ def preview(profile_path: str, out: str, offline: bool):
     profile = json.loads(Path(profile_path).read_text())
     now = datetime.now(ZoneInfo(profile.get("timezone", "America/Phoenix")))
     editor = OfflineEditor() if offline or not os.environ.get("GEMINI_API_KEY") else Editor()
-    html = render.render(profile, build_pages(profile, editor, offline), now)
+    pages = build_pages(profile, editor, offline)
+    html = render.render(profile, pages, now, "#", build_lesson(profile, editor, now.date(), offline))
     Path(out).write_text(html)
     print(f"wrote {out}")
 

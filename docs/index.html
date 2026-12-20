@@ -110,7 +110,7 @@ footer{border-top:1px solid var(--rule);padding:18px 0 30px;font:13px Inter,sans
 <div class="steps">
 <div><b>1. You sign up</b><p>Your role, skills and the pages you want. Takes a minute.</p></div>
 <div><b>2. It reads the news</b><p>Every morning it collects fresh stories from trusted public sources for each of your pages.</p></div>
-<div><b>3. AI edits your paper</b><p>An AI editor picks the stories that matter to you and writes short, simple summaries, always linked to the source.</p></div>
+<div><b>3. AI edits your paper</b><p>An AI editor picks the stories that matter to you, explains them in simple English with photos, examples and diagrams, and ends with a daily classroom and quiz.</p></div>
 <div><b>4. It lands in your inbox</b><p>At your chosen time, a 5–10 minute read, styled like a real newspaper.</p></div>
 </div></section>
 <footer class="w">Paperboy LN AI Times · an open-source project by <a href="https://www.linkedin.com/" rel="noopener">Lakshmi Narayana</a> · <a href="https://github.com/Lakshminarayana404/paperboy-ln-ai-times" rel="noopener">Source on GitHub</a></footer>
@@ -118,9 +118,9 @@ footer{border-top:1px solid var(--rule);padding:18px 0 30px;font:13px Inter,sans
 <script src="config.js"></script>
 <script>
 {
-const SECTIONS=[["career","Your Field"],["ai","AI Innovation"],["immigration","Immigration Watch"],["jobs","Jobs & Industry"],["health","Health & Wellness"],["sports","Sports"],["world","World Headlines"],["business","Business & Markets"],["local","Your City"],["entertainment","Movies & Entertainment"]];
-const DEFAULT=["career","ai","immigration","sports"];
-const EX={career:["What's new in your field this week","The tools and practices your peers are talking about today."],ai:["New open model rivals bigger systems","Smaller, cheaper models keep closing the gap on hard tasks."],immigration:["USCIS posts new filing guidance","What changed this week, with a link to the official page."],jobs:["Hiring picks up for your role","Where companies are adding teams this quarter."],health:["Short walks, big benefits","A simple daily habit linked to better heart health."],sports:["Thrilling finish in last night's match","The moments everyone is talking about."],world:["Today's top world story","The headline you need before your first meeting."],business:["Markets open the week steady","What moved and why it matters."],local:["What's happening in your city","Local news worth two minutes of your morning."],entertainment:["The new release everyone's watching","Reviews and buzz in one paragraph."]};
+const SECTIONS=[["ai","🤖 AI World News"],["startups","🚀 Innovation & Startup Stories"],["career","🛠️ Your Skills Radar"],["jobs","📈 Jobs & Industry"],["immigration","🇺🇸 US News"],["health","🩺 Health & Wellness"],["sports","🏆 Sports"],["world","🌍 World Headlines"],["business","💹 Business & Markets"],["local","🏙️ Your City"],["entertainment","🎬 Movies & Entertainment"]];
+const DEFAULT=["ai","startups","career","immigration","sports"];
+const EX={ai:["OpenAI adds live video chat to ChatGPT","What it does, why it matters to you, and how it works, step by step."],startups:["Two engineers built an AI app that does your paperwork","Who built it, where they're from, and the problem it solves."],career:["What's new in your skills today","Cloud updates, new releases and how-to tips for the tools you use."],jobs:["Hiring picks up for your role","Where companies are adding teams this quarter."],immigration:["New rules for work visas take effect","The US stories that affect work, travel and daily life."],health:["Short walks, big benefits","A simple daily habit linked to better heart health."],sports:["Big win in last night's match","Your favourite sport first, plus the day's biggest games in every sport."],world:["Today's top world story","The headline you need before your first meeting."],business:["Markets open the week steady","What moved and why it matters."],local:["What's happening in your city","Local news worth two minutes of your morning."],entertainment:["The new release everyone's watching","Reviews and buzz in one paragraph."]};
 const $=id=>document.getElementById(id);
 const box=$("sections");
 box.innerHTML=SECTIONS.map(([k,l])=>`<label class="chip"><input type="checkbox" name="sections" value="${k}" ${DEFAULT.includes(k)?"checked":""}><span>${l}</span></label>`).join("");
@@ -143,7 +143,7 @@ function draw(){
  $("sportBox").classList.toggle("hidden",!p.includes("sports"));
  $("cityBox").classList.toggle("hidden",!p.includes("local"));
  $("sectionHint").textContent=p.length?`${p.length} of 6 pages chosen.`:"Pick at least one page.";
- $("pPages").innerHTML=p.slice(0,4).map((k,i)=>{let t=SECTIONS.find(s=>s[0]===k)[1];if(k==="career"&&role)t=`${role} Today`;if(k==="sports"&&$("sport").value.trim())t=`Sports: ${$("sport").value.trim()}`;const[h,b]=EX[k];return `<div class="pg"><div class="n">PAGE ${i+1}</div><h3>${esc(t)}</h3><div class="h">${esc(h)}</div><div class="b">${esc(b)}</div></div>`}).join("")+(p.length>4?`<div class="ex">+ ${p.length-4} more page${p.length>5?"s":""} inside</div>`:"");
+ $("pPages").innerHTML=p.slice(0,4).map((k,i)=>{let t=SECTIONS.find(s=>s[0]===k)[1];if(k==="sports"&&$("sport").value.trim())t=`Sports: ${$("sport").value.trim()}`;const[h,b]=EX[k];return `<div class="pg"><div class="n">PAGE ${i+1}</div><h3>${esc(t)}</h3><div class="h">${esc(h)}</div><div class="b">${esc(b)}</div></div>`}).join("")+(p.length>4?`<div class="ex">+ ${p.length-4} more page${p.length>5?"s":""} inside</div>`:"")+`<div class="pg"><div class="n">EVERY DAY</div><h3>🎓 Daily Engineering Classroom</h3><div class="h">Learn one new topic a day</div><div class="b">A simple story, an architecture diagram, a real example and a quick quiz, picked from your role and skills.</div></div>`;
 }
 box.addEventListener("change",e=>{if(picked().length>6){e.target.checked=false}draw()});
 ["name","role","sport"].forEach(id=>$(id).addEventListener("input",draw));
