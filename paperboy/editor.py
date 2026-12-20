@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 
 import requests
 
 from .feeds import Story
 
+_LOCK = threading.Lock()
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 PROMPT = """You are the editor of a friendly personal morning newspaper, like a good Indian daily
@@ -70,22 +72,44 @@ class Editor:
         self.model = model or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
         self._resolved = False
         self._no_thinking = True  # fast mode; switched off if the model rejects it
+        self._tried: set[str] | None = None
+        self._queue: list[str] = []
+        self.dead = False  # set when no model has quota left, so the rest of the paper skips the AI quickly
 
-    def _pick_model(self) -> str:
-        """If the configured model isn't available for this key, choose the newest 'flash' model that is."""
+    def _models(self) -> list[str]:
+        """All 'flash' models this key can use, newest first (full models before lite ones)."""
         r = requests.get("https://generativelanguage.googleapis.com/v1beta/models",
                          params={"key": self.api_key, "pageSize": 200}, timeout=30)
         r.raise_for_status()
         names = [m["name"].split("/", 1)[1] for m in r.json().get("models", [])
                  if "generateContent" in m.get("supportedGenerationMethods", [])]
-        bad = ("lite", "image", "tts", "live", "audio", "thinking", "exp", "preview", "embedding")
-        flash = [n for n in names if "flash" in n and not any(b in n for b in bad)] or \
-                [n for n in names if "flash" in n] or names
-        if not flash:
+        bad = ("image", "tts", "live", "audio", "thinking", "exp", "preview", "embedding")
+        flash = [n for n in names if "flash" in n and not any(b in n for b in bad)]
+        ver = lambda n: [int(x) if x.isdigit() else 0 for x in n.replace("-", ".").split(".")]
+        flash.sort(key=lambda n: ("lite" in n, [-v for v in ver(n)]))
+        return flash or names
+
+    def _pick_model(self) -> str:
+        models = self._models()
+        if not models:
             raise RuntimeError("No Gemini model with generateContent is available for this API key")
-        flash.sort(key=lambda n: [int(x) if x.isdigit() else 0 for x in n.replace("-", ".").split(".")], reverse=True)
-        print(f"  using Gemini model: {flash[0]}")
-        return flash[0]
+        print(f"  using Gemini model: {models[0]}")
+        return models[0]
+
+    def _next_model(self) -> bool:
+        """Switch to the next available model when this one is out of quota. Returns False if none left."""
+        with _LOCK:
+            if self._tried is None:
+                self._tried = {self.model}
+                self._queue = [m for m in self._models() if m != self.model]
+            while self._queue:
+                m = self._queue.pop(0)
+                if m not in self._tried:
+                    self._tried.add(m)
+                    print(f"  ! {self.model} is out of quota; switching to {m}")
+                    self.model = m
+                    return True
+            return False
 
     def edit_page(self, profile: dict, page: str, desc: str, stories: list[Story],
                   n_main: int = 2, n_quick: int = 3, explainer: bool = False, rules: str = "") -> dict:
@@ -105,31 +129,40 @@ class Editor:
         return self._validate(self._call(prompt), stories, n_main, n_quick)
 
     def _call(self, prompt: str) -> dict:
-        for attempt in range(4):
+        if self.dead:
+            raise RuntimeError("AI quota used up for today")
+        last = ""
+        for attempt in range(6):
+            model = self.model
             cfg = {"temperature": 0.4, "responseMimeType": "application/json"}
             if self._no_thinking:
                 cfg["thinkingConfig"] = {"thinkingBudget": 0}
             body = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": cfg}
             try:
-                r = requests.post(API.format(model=self.model), params={"key": self.api_key}, json=body, timeout=120)
+                r = requests.post(API.format(model=model), params={"key": self.api_key}, json=body, timeout=120)
             except requests.exceptions.Timeout:
-                if attempt == 3:
-                    raise
+                last = "timeout"
                 continue
+            if r.ok:
+                parts = r.json()["candidates"][0]["content"]["parts"]
+                text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+                return json.loads(text)
+            last = f"{r.status_code} {r.text[:300]}"
+            print(f"  · Gemini {model}: {last[:200]}")
             if r.status_code == 404 and not self._resolved:  # model renamed or retired: find one that exists
                 self.model, self._resolved = self._pick_model(), True
-                continue
-            if r.status_code == 400 and self._no_thinking:  # model doesn't accept the fast-mode setting
+            elif r.status_code == 400 and self._no_thinking:  # model doesn't accept the fast-mode setting
                 self._no_thinking = False
-                continue
-            if r.status_code in (429, 500, 503):  # rate limit or busy: wait and retry
-                time.sleep(20 * (attempt + 1))
-                continue
-            r.raise_for_status()
-            parts = r.json()["candidates"][0]["content"]["parts"]
-            text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
-            return json.loads(text)
-        raise RuntimeError("Gemini busy: gave up after 4 tries")
+            elif r.status_code == 429 and ("PerDay" in r.text or "per day" in r.text.lower()
+                                           or "RESOURCE_EXHAUSTED" in r.text and attempt >= 1):
+                if model == self.model and not self._next_model():
+                    self.dead = True
+                    raise RuntimeError("AI quota used up for today on every model")
+            elif r.status_code in (429, 500, 503):  # per-minute limit or busy: wait and retry
+                time.sleep(15 * (attempt + 1))
+            else:
+                r.raise_for_status()
+        raise RuntimeError(f"Gemini failed after 6 tries: {last[:200]}")
 
     @staticmethod
     def _validate(data: dict, stories: list[Story], n_main: int, n_quick: int) -> dict:

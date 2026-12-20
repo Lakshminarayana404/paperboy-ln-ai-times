@@ -49,8 +49,8 @@ def build_page(key: str, profile: dict, editor: Editor, offline: bool = False) -
             break
         except Exception as exc:
             print(f"  ! editor failed for {title} (try {attempt + 1}): {exc}")
-            if attempt == 0:
-                time.sleep(45)
+            if attempt == 0 and not getattr(editor, "dead", False):
+                time.sleep(30)
     if edited is None:  # still deliver a clean page without AI
         edited = OfflineEditor().edit_page(*args)
     return {"key": key, "title": title, "emoji": section_emoji(key, profile),
@@ -75,6 +75,8 @@ def build_lesson(profile: dict, editor: Editor, today, offline: bool = False) ->
                 return lesson
         except Exception as exc:
             print(f"  ! classroom failed (try {attempt + 1}): {exc}")
+            if getattr(editor, "dead", False):
+                break
             time.sleep(30)
     return None
 
