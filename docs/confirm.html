@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Welcome aboard · Paperboy LN AI Times</title>
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Source+Serif+4:wght@400;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#f3efe6;color:#141414;font:18px/1.6 "Source Serif 4",Georgia,serif;display:grid;place-items:center;min-height:100vh;padding:20px}main{max-width:560px;text-align:center}h1{font:400 clamp(36px,7vw,60px)/1 "UnifrakturMaguntia",serif;margin:0 0 18px;border-bottom:4px double #1a1a1a;padding-bottom:14px}a{color:#b3261e}</style></head>
+<body><main><h1>Paperboy LN AI Times</h1><h2>Welcome aboard</h2><p id="m">One moment…</p><p><a href="./">Back to the front page</a></p></main>
+<script src="config.js"></script><script>
+{const m=document.getElementById("m"),t=new URLSearchParams(location.search).get("token"),c=window.PAPERBOY||{};
+if(!t){m.textContent="This link is missing its token. Please use the link from your email."}
+else if(!c.supabaseUrl){m.textContent="Demo mode: this page works once the project is connected."}
+else fetch(c.supabaseUrl+"/rest/v1/rpc/confirm_subscription",{method:"POST",headers:{apikey:c.supabaseAnonKey,Authorization:"Bearer "+c.supabaseAnonKey,"Content-Type":"application/json"},body:JSON.stringify({p_token:t})})
+.then(r=>r.ok?r.json():Promise.reject()).then(ok=>{m.textContent=ok?"You're confirmed! Your first newspaper arrives at your chosen time tomorrow morning.":"This link was already used or has expired."}).catch(()=>{m.textContent="Something went wrong. Please try again later."});}
+</script></body></html>

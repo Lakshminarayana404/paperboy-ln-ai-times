@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paperboy LN AI Times</title>
+<meta name="description" content="Your own AI-written newspaper, delivered to your inbox every morning. Tell Paperboy LN AI Times who you are and pick your pages.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f3efe6;--ink:#141414;--mute:#5b574f;--red:#b3261e;--rule:#1a1a1a;--card:#fbfaf6;--line:#d8d1c1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Source Serif 4",Georgia,serif;overflow-x:clip}
+a{color:var(--red)}
+.w{max-width:1180px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{border-bottom:1px solid var(--rule);font:600 12px/1 Inter,sans-serif;letter-spacing:.4px;color:var(--mute)}
+.top .w{display:flex;justify-content:space-between;gap:12px;padding:10px 18px;flex-wrap:wrap}
+.mast{text-align:center;padding:22px 0 14px;border-bottom:4px double var(--rule)}
+.mast h1{font:400 clamp(40px,8vw,84px)/1 "UnifrakturMaguntia",serif;margin:0}
+.mast p{margin:10px 0 0;font:italic 18px/1.4 "Source Serif 4",serif;color:var(--mute)}
+</style>
+<div class="top"><div class="w"><span id="today">Today</span><span>Free · AI-written · delivered every morning</span></div></div>
+<header class="mast w"><h1>Paperboy LN AI Times</h1><p>Remember the paperboy at your door? Now he brings a newspaper written just for you.</p></header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:34px;padding:30px 0 48px;align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.form h2{font:700 30px/1.15 "Source Serif 4",serif;margin:0 0 6px}
+.form>p{margin:0 0 18px;color:var(--mute)}
+label{display:block;font:600 13px/1.3 Inter,sans-serif;margin:14px 0 6px}
+input,select{width:100%;font:16px Inter,sans-serif;padding:11px 12px;border:1px solid #bdb5a3;background:#fff;color:var(--ink);border-radius:2px;min-height:44px}
+input:focus,select:focus,.chip:focus-within{outline:2px solid var(--red);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;display:block;margin:0}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}
+.chip span{display:inline-flex;align-items:center;min-height:40px;padding:8px 13px;border:1px solid #bdb5a3;background:#fff;font:500 14px Inter,sans-serif;cursor:pointer;border-radius:20px}
+.chip input:checked+span{background:var(--ink);color:#fff;border-color:var(--ink)}
+.hint{font:13px/1.4 Inter,sans-serif;color:var(--mute);margin-top:6px}
+.hidden{display:none}
+button{margin-top:22px;width:100%;min-height:50px;border:0;background:var(--red);color:#fff;font:600 17px Inter,sans-serif;cursor:pointer;border-radius:2px}
+button:disabled{opacity:.6}
+.msg{margin-top:14px;font:15px/1.5 Inter,sans-serif;padding:12px 14px;border-left:4px solid var(--red);background:#fff}
+.fine{font:12px/1.5 Inter,sans-serif;color:var(--mute);margin-top:12px}
+</style>
+<main class="w hero">
+<form class="form" id="f" novalidate>
+<h2>Get your own morning newspaper</h2>
+<p>Tell us who you are and choose your pages. Every morning an AI editor reads the news, picks what matters to you and sends it to your inbox in a few minutes' read.</p>
+<div class="row">
+ <div><label for="name">Your name</label><input id="name" name="name" autocomplete="given-name" required maxlength="80" placeholder="Dhanashree"></div>
+ <div><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="120" placeholder="you@example.com"></div>
+</div>
+<div class="row">
+ <div><label for="role">Your role</label><input id="role" name="role" required maxlength="80" placeholder="Data Engineer" list="roles">
+ <datalist id="roles"><option>Data Engineer</option><option>AI Engineer</option><option>Software Engineer</option><option>DevOps Engineer</option><option>Data Scientist</option><option>Product Manager</option><option>QA Engineer</option><option>Cloud Architect</option><option>Nurse</option><option>Student</option></datalist></div>
+ <div><label for="exp">Years of experience</label><input id="exp" name="experience_years" type="number" min="0" max="50" inputmode="numeric" placeholder="3"></div>
+</div>
+<label for="stack">Tech stack or skills <span style="font-weight:400">(comma separated)</span></label>
+<input id="stack" name="tech_stack" maxlength="300" placeholder="Python, Spark, SQL, dbt">
+<label>Your pages <span style="font-weight:400">(pick up to 6)</span></label>
+<div class="chips" id="sections"></div>
+<div class="hint" id="sectionHint">Pick at least one page.</div>
+<div class="row">
+ <div id="sportBox" class="hidden"><label for="sport">Favourite sport</label><input id="sport" name="sport" maxlength="60" placeholder="Cricket"></div>
+ <div id="cityBox" class="hidden"><label for="city">Your city</label><input id="city" name="city" maxlength="80" placeholder="Phoenix"></div>
+</div>
+<div class="row">
+ <div><label for="hour">Delivery time</label><select id="hour" name="delivery_hour"></select></div>
+ <div><label for="tz">Time zone</label><select id="tz" name="timezone"></select></div>
+</div>
+<button id="go" type="submit">Start my newspaper</button>
+<div id="msg" class="msg hidden" role="status"></div>
+<p class="fine">Free. We store only what you enter here, to write your paper. We'll email you once to confirm, and every edition has an unsubscribe link. Stories are summarised by AI and always link to the original source. Immigration and health pages are news only, not legal or medical advice.</p>
+</form>
+
+<style>
+.prev{background:var(--card);border:1px solid var(--line);box-shadow:0 18px 40px -22px rgba(0,0,0,.35);padding:24px 26px;transform:rotate(.6deg)}
+@media(max-width:900px){.prev{transform:none}}
+.pm{text-align:center;border-bottom:3px double var(--rule);padding-bottom:10px}
+.pm .d{font:600 11px Inter,sans-serif;color:var(--mute);letter-spacing:.4px}
+.pm .t{font:700 clamp(30px,4vw,42px)/1.05 "Source Serif 4",serif;margin:6px 0 4px;overflow-wrap:anywhere}
+.pm .s{font:italic 13px "Source Serif 4",serif;color:var(--mute)}
+.pg{padding:14px 0 4px}
+.pg .n{font:700 11px Inter,sans-serif;letter-spacing:1px;color:var(--red)}
+.pg h3{font:700 20px/1.2 "Source Serif 4",serif;margin:4px 0 8px;border-bottom:1px solid var(--rule);padding-bottom:5px}
+.pg .h{font:700 16px/1.3 "Source Serif 4",serif}
+.pg .b{font:14px/1.5 "Source Serif 4",serif;color:#333;margin-top:3px}
+.ex{font:12px Inter,sans-serif;color:var(--mute);text-align:center;margin-top:10px}
+</style>
+<aside aria-label="Preview of your newspaper">
+<div class="prev"><div class="pm"><div class="d" id="pDate"></div><div class="t" id="pTitle">The Reader Times</div><div class="s" id="pEd">Morning Edition</div></div><div id="pPages"></div></div>
+<p class="ex">Live preview with example headlines. Your real paper uses today's news.</p>
+</aside>
+</main>
+
+<style>
+.how{border-top:4px double var(--rule);padding:30px 0 50px}
+.how h2{font:700 28px/1.2 "Source Serif 4",serif;margin:0 0 18px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+@media(max-width:820px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps div{border-top:2px solid var(--ink);padding-top:10px}
+.steps b{display:block;font:700 18px "Source Serif 4",serif;margin-bottom:4px}
+.steps p{margin:0;font-size:15px;color:#333}
+footer{border-top:1px solid var(--rule);padding:18px 0 30px;font:13px Inter,sans-serif;color:var(--mute)}
+</style>
+<section class="w how"><h2>How your paperboy works</h2>
+<div class="steps">
+<div><b>1. You sign up</b><p>Your role, skills and the pages you want. Takes a minute.</p></div>
+<div><b>2. It reads the news</b><p>Every morning it collects fresh stories from trusted public sources for each of your pages.</p></div>
+<div><b>3. AI edits your paper</b><p>An AI editor picks the stories that matter to you and writes short, simple summaries, always linked to the source.</p></div>
+<div><b>4. It lands in your inbox</b><p>At your chosen time, a 5–10 minute read, styled like a real newspaper.</p></div>
+</div></section>
+<footer class="w">Paperboy LN AI Times · an open-source project by <a href="https://www.linkedin.com/" rel="noopener">Lakshmi Narayana</a> · <a href="https://github.com/Lakshminarayana404/paperboy-ln-ai-times" rel="noopener">Source on GitHub</a></footer>
+
+<script src="config.js"></script>
+<script>
+{
+const SECTIONS=[["career","Your Field"],["ai","AI Innovation"],["immigration","Immigration Watch"],["jobs","Jobs & Industry"],["health","Health & Wellness"],["sports","Sports"],["world","World Headlines"],["business","Business & Markets"],["local","Your City"],["entertainment","Movies & Entertainment"]];
+const DEFAULT=["career","ai","immigration","sports"];
+const EX={career:["What's new in your field this week","The tools and practices your peers are talking about today."],ai:["New open model rivals bigger systems","Smaller, cheaper models keep closing the gap on hard tasks."],immigration:["USCIS posts new filing guidance","What changed this week, with a link to the official page."],jobs:["Hiring picks up for your role","Where companies are adding teams this quarter."],health:["Short walks, big benefits","A simple daily habit linked to better heart health."],sports:["Thrilling finish in last night's match","The moments everyone is talking about."],world:["Today's top world story","The headline you need before your first meeting."],business:["Markets open the week steady","What moved and why it matters."],local:["What's happening in your city","Local news worth two minutes of your morning."],entertainment:["The new release everyone's watching","Reviews and buzz in one paragraph."]};
+const $=id=>document.getElementById(id);
+const box=$("sections");
+box.innerHTML=SECTIONS.map(([k,l])=>`<label class="chip"><input type="checkbox" name="sections" value="${k}" ${DEFAULT.includes(k)?"checked":""}><span>${l}</span></label>`).join("");
+$("hour").innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}" ${h===8?"selected":""}>${(h%12||12)}:00 ${h<12?"AM":"PM"}</option>`).join("");
+const zones=["America/Phoenix","America/Los_Angeles","America/Denver","America/Chicago","America/New_York","America/Anchorage","Pacific/Honolulu","Asia/Kolkata","Europe/London","Europe/Berlin","Asia/Singapore","Australia/Sydney"];
+let mine="America/Phoenix";try{mine=Intl.DateTimeFormat().resolvedOptions().timeZone||mine}catch(e){}
+if(!zones.includes(mine))zones.unshift(mine);
+$("tz").innerHTML=zones.map(z=>`<option ${z===mine?"selected":""}>${z}</option>`).join("");
+const d=new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+$("today").textContent=d;$("pDate").textContent=d;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const picked=()=>[...box.querySelectorAll("input:checked")].map(i=>i.value);
+function draw(){
+ const name=($("name").value.trim().split(/\s+/)[0]||"Reader");
+ const role=$("role").value.trim();
+ $("pTitle").textContent=`The ${name.charAt(0).toUpperCase()+name.slice(1)} Times`;
+ $("pEd").textContent=role?`${role} Edition`:"Morning Edition";
+ const p=picked();
+ $("sportBox").classList.toggle("hidden",!p.includes("sports"));
+ $("cityBox").classList.toggle("hidden",!p.includes("local"));
+ $("sectionHint").textContent=p.length?`${p.length} of 6 pages chosen.`:"Pick at least one page.";
+ $("pPages").innerHTML=p.slice(0,4).map((k,i)=>{let t=SECTIONS.find(s=>s[0]===k)[1];if(k==="career"&&role)t=`${role} Today`;if(k==="sports"&&$("sport").value.trim())t=`Sports: ${$("sport").value.trim()}`;const[h,b]=EX[k];return `<div class="pg"><div class="n">PAGE ${i+1}</div><h3>${esc(t)}</h3><div class="h">${esc(h)}</div><div class="b">${esc(b)}</div></div>`}).join("")+(p.length>4?`<div class="ex">+ ${p.length-4} more page${p.length>5?"s":""} inside</div>`:"");
+}
+box.addEventListener("change",e=>{if(picked().length>6){e.target.checked=false}draw()});
+["name","role","sport"].forEach(id=>$(id).addEventListener("input",draw));
+draw();
+const show=(t)=>{const m=$("msg");m.textContent=t;m.classList.remove("hidden")};
+$("f").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const f=e.target;
+ const body={name:$("name").value.trim(),email:$("email").value.trim().toLowerCase(),role:$("role").value.trim(),
+  experience_years:$("exp").value?Number($("exp").value):null,tech_stack:$("stack").value.trim()||null,
+  sections:picked(),sport:$("sport").value.trim()||null,city:$("city").value.trim()||null,
+  timezone:$("tz").value,delivery_hour:Number($("hour").value)};
+ if(!body.name||!body.role){show("Please add your name and role.");return}
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)){show("Please enter a valid email address.");return}
+ if(!body.sections.length){show("Please pick at least one page.");return}
+ const cfg=window.PAPERBOY||{};
+ if(!cfg.supabaseUrl||!cfg.supabaseAnonKey){show(`Demo mode: "The ${body.name.split(" ")[0]} Times" looks great! Sign-ups open soon.`);return}
+ $("go").disabled=true;
+ try{
+  const r=await fetch(`${cfg.supabaseUrl}/rest/v1/subscribers`,{method:"POST",headers:{apikey:cfg.supabaseAnonKey,Authorization:`Bearer ${cfg.supabaseAnonKey}`,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(body)});
+  if(r.ok){show(`You're in, ${body.name.split(" ")[0]}! Check your inbox (and spam folder) for one email to confirm. Your first paper arrives the next morning.`);f.reset();draw()}
+  else if(r.status===409){show("This email is already signed up. Check your inbox for the confirmation email.")}
+  else{show("Something went wrong. Please try again in a minute.")}
+ }catch(err){show("Couldn't reach the server. Please check your connection and try again.")}
+ $("go").disabled=false;
+});
+}
+</script>
+</body></html>

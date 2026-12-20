@@ -1,0 +1,103 @@
+"""Paperboy LN AI Times: build and deliver each reader's morning newspaper.
+
+  python -m paperboy.main run                          # hourly job: confirmations + due editions
+  python -m paperboy.main preview --profile p.json     # build one edition to an HTML file
+  python -m paperboy.main preview --profile p.json --offline   # same, no network or AI (test data)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from . import render
+from .editor import Editor, OfflineEditor
+from .feeds import Story, fetch, parse_feed
+from .sections import ADVICE_DISCLAIMERS, SECTIONS, feeds_for
+
+MAX_PAGES = 6
+STORIES_PER_PAGE = 3
+FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
+
+
+def site(path: str, token: str) -> str:
+    return f"{os.environ.get('SITE_URL', 'https://example.com').rstrip('/')}/{path}?token={token}"
+
+
+def build_pages(profile: dict, editor: Editor, offline: bool = False) -> list[dict]:
+    pages = []
+    for key in [s for s in profile.get("sections", []) if s in SECTIONS][:MAX_PAGES]:
+        title, desc = SECTIONS[key]
+        if key == "career" and profile.get("role"):
+            title = f"{profile['role'].strip().title()} Today"
+        if offline:
+            fx = FIXTURES / f"{key}.xml"
+            stories: list[Story] = parse_feed(fx.read_bytes()) if fx.exists() else []
+        else:
+            stories = fetch(feeds_for(key, profile))
+        print(f"  {title}: {len(stories)} candidates")
+        try:
+            edited = editor.edit_page(profile, title, desc, stories, STORIES_PER_PAGE)
+        except Exception as exc:  # if the AI call fails, still deliver the headlines
+            print(f"  ! editor failed for {title}: {exc}; using headlines")
+            edited = OfflineEditor().edit_page(profile, title, desc, stories, STORIES_PER_PAGE)
+        pages.append({"title": title, "disclaimer": ADVICE_DISCLAIMERS.get(key), **edited})
+    return pages
+
+
+def confirm_email(sub: dict) -> str:
+    link = site("confirm.html", sub["token"])
+    first = sub["name"].split()[0]
+    return (f'<div style="font:16px/1.6 Georgia,serif;max-width:560px;margin:auto;padding:24px">'
+            f'<h1 style="font:700 28px Georgia,serif">Paperboy LN AI Times</h1>'
+            f'<p>Hi {first}, thanks for signing up! Please confirm your email to start getting your '
+            f'personal newspaper every morning.</p>'
+            f'<p><a href="{link}" style="background:#111;color:#fff;padding:12px 18px;text-decoration:none">'
+            f'Confirm my subscription</a></p>'
+            f'<p style="color:#777;font-size:13px">If you didn\'t sign up, just ignore this email.</p></div>')
+
+
+def run(now_utc: datetime | None = None):
+    from .services import Mailer, Subscribers
+    db, mail, editor = Subscribers(), Mailer(), Editor()
+    now_utc = now_utc or datetime.now(ZoneInfo("UTC"))
+
+    for sub in db.with_status("pending"):
+        if not sub.get("confirm_sent_at"):
+            mail.send(sub["email"], "Confirm your Paperboy LN AI Times subscription", confirm_email(sub))
+            db.mark(sub["id"], confirm_sent_at=now_utc.isoformat())
+            print(f"confirmation sent to subscriber {sub['id']}")
+
+    for sub in db.with_status("active"):
+        local = now_utc.astimezone(ZoneInfo(sub.get("timezone") or "America/Phoenix"))
+        if local.hour != sub["delivery_hour"] or sub.get("last_sent_on") == local.date().isoformat():
+            continue
+        print(f"edition for subscriber {sub['id']}")
+        pages = build_pages(sub, editor)
+        unsub = site("unsubscribe.html", sub["token"])
+        mail.send(sub["email"], render.subject(sub, local), render.render(sub, pages, local, unsub), unsub)
+        db.mark_sent(sub["id"], local.date())
+
+
+def preview(profile_path: str, out: str, offline: bool):
+    profile = json.loads(Path(profile_path).read_text())
+    now = datetime.now(ZoneInfo(profile.get("timezone", "America/Phoenix")))
+    editor = OfflineEditor() if offline or not os.environ.get("GEMINI_API_KEY") else Editor()
+    html = render.render(profile, build_pages(profile, editor, offline), now)
+    Path(out).write_text(html)
+    print(f"wrote {out}")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(prog="paperboy")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("run")
+    p = sub.add_parser("preview")
+    p.add_argument("--profile", required=True)
+    p.add_argument("--out", default="edition.html")
+    p.add_argument("--offline", action="store_true")
+    a = ap.parse_args()
+    run() if a.cmd == "run" else preview(a.profile, a.out, a.offline)
