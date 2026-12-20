@@ -1,0 +1,49 @@
+name: End-to-end test
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: "Test reader email (must be your Resend account email until a domain is verified)"
+        required: true
+permissions:
+  contents: read
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt playwright && python -m playwright install --with-deps chromium
+      - name: 1. Sign up on the live website
+        run: mkdir -p proof && python scripts/e2e_signup.py "${{ vars.SITE_URL }}/" "${{ github.event.inputs.email }}" proof
+      - name: 2. Send confirmation + today's paper now
+        run: python -m paperboy.main run
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          SEND_NOW_EMAIL: ${{ github.event.inputs.email }}
+          SAVE_HTML_DIR: proof
+      - name: 3. Screenshot the newspaper that was emailed
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          from playwright.sync_api import sync_playwright
+          if os.path.exists("proof/edition.html"):
+              with sync_playwright() as p:
+                  pg = p.chromium.launch().new_page(viewport={"width": 700, "height": 1000})
+                  pg.goto("file://" + os.path.abspath("proof/edition.html"))
+                  pg.screenshot(path="proof/4-newspaper.png", full_page=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proof
+          path: proof/

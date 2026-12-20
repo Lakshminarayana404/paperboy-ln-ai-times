@@ -87,6 +87,9 @@ def run(now_utc: datetime | None = None):
         print(f"edition for subscriber {sub['id']}")
         pages = build_pages(sub, editor)
         unsub = site("unsubscribe.html", sub["token"])
+        if os.environ.get("SAVE_HTML_DIR"):  # keep a copy of the edition for test screenshots
+            Path(os.environ["SAVE_HTML_DIR"]).mkdir(parents=True, exist_ok=True)
+            Path(os.environ["SAVE_HTML_DIR"], "edition.html").write_text(render.render(sub, pages, local, unsub))
         try:
             mail.send(sub["email"], render.subject(sub, local), render.render(sub, pages, local, unsub), unsub)
         except Exception as exc:
