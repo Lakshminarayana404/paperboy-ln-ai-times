@@ -43,6 +43,23 @@ class Editor:
     def __init__(self, api_key: str | None = None, model: str | None = None):
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY", "")
         self.model = model or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+        self._resolved = False
+
+    def _pick_model(self) -> str:
+        """If the configured model isn't available for this key, choose the newest 'flash' model that is."""
+        r = requests.get("https://generativelanguage.googleapis.com/v1beta/models",
+                         params={"key": self.api_key, "pageSize": 200}, timeout=30)
+        r.raise_for_status()
+        names = [m["name"].split("/", 1)[1] for m in r.json().get("models", [])
+                 if "generateContent" in m.get("supportedGenerationMethods", [])]
+        bad = ("lite", "image", "tts", "live", "audio", "thinking", "exp", "preview", "embedding")
+        flash = [n for n in names if "flash" in n and not any(b in n for b in bad)] or \
+                [n for n in names if "flash" in n] or names
+        if not flash:
+            raise RuntimeError("No Gemini model with generateContent is available for this API key")
+        flash.sort(key=lambda n: [int(x) if x.isdigit() else 0 for x in n.replace("-", ".").split(".")], reverse=True)
+        print(f"  using Gemini model: {flash[0]}")
+        return flash[0]
 
     def edit_page(self, profile: dict, page: str, desc: str, stories: list[Story], n: int = 3) -> dict:
         if not stories:
@@ -65,6 +82,9 @@ class Editor:
         }
         for attempt in range(3):
             r = requests.post(API.format(model=self.model), params={"key": self.api_key}, json=body, timeout=60)
+            if r.status_code == 404 and not self._resolved:  # model renamed or retired: find one that exists
+                self.model, self._resolved = self._pick_model(), True
+                continue
             if r.status_code == 429:  # free-tier rate limit: wait and retry
                 time.sleep(20 * (attempt + 1))
                 continue
