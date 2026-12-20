@@ -64,10 +64,16 @@ def run(now_utc: datetime | None = None):
     from .services import Mailer, Subscribers
     db, mail, editor = Subscribers(), Mailer(), Editor()
     now_utc = now_utc or datetime.now(ZoneInfo("UTC"))
+    failures = 0
 
     for sub in db.with_status("pending"):
         if not sub.get("confirm_sent_at"):
-            mail.send(sub["email"], "Confirm your Paperboy LN AI Times subscription", confirm_email(sub))
+            try:
+                mail.send(sub["email"], "Confirm your Paperboy LN AI Times subscription", confirm_email(sub))
+            except Exception as exc:  # one bad address must not stop everyone else's paper
+                print(f"! confirmation failed for subscriber {sub['id']}: {exc}")
+                failures += 1
+                continue
             db.mark(sub["id"], confirm_sent_at=now_utc.isoformat())
             print(f"confirmation sent to subscriber {sub['id']}")
 
@@ -81,9 +87,17 @@ def run(now_utc: datetime | None = None):
         print(f"edition for subscriber {sub['id']}")
         pages = build_pages(sub, editor)
         unsub = site("unsubscribe.html", sub["token"])
-        mail.send(sub["email"], render.subject(sub, local), render.render(sub, pages, local, unsub), unsub)
+        try:
+            mail.send(sub["email"], render.subject(sub, local), render.render(sub, pages, local, unsub), unsub)
+        except Exception as exc:
+            print(f"! edition failed for subscriber {sub['id']}: {exc}")
+            failures += 1
+            continue
+        print(f"edition sent to subscriber {sub['id']}")
         if not forced:
             db.mark_sent(sub["id"], local.date())
+    if failures:
+        raise SystemExit(f"{failures} email(s) failed; see messages above")
 
 
 def preview(profile_path: str, out: str, offline: bool):

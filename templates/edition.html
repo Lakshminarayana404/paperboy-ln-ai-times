@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }}</title></head>
+<body style="margin:0;padding:0;background:#ece8df;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ece8df;">
+<tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;background:#fbfaf6;border:1px solid #d9d3c4;">
+  <tr><td style="padding:26px 28px 10px;text-align:center;border-bottom:3px double #1a1a1a;">
+    <div style="font:600 11px/1.4 Arial,Helvetica,sans-serif;letter-spacing:.5px;color:#555;">{{ date }} &nbsp;·&nbsp; {{ edition }}</div>
+    <div style="font:700 40px/1.1 Georgia,'Times New Roman',serif;color:#111;margin:8px 0 6px;">{{ title }}</div>
+    <div style="font:italic 13px/1.4 Georgia,serif;color:#555;">Your personal AI newspaper, delivered by Paperboy LN AI Times</div>
+  </td></tr>
+  {% for page in pages %}
+  <tr><td style="padding:22px 28px 6px;">
+    <div style="font:700 11px/1 Arial,Helvetica,sans-serif;letter-spacing:1px;color:#b3261e;">PAGE {{ loop.index }}</div>
+    <div style="font:700 24px/1.2 Georgia,serif;color:#111;margin:6px 0 4px;border-bottom:1px solid #1a1a1a;padding-bottom:6px;">{{ page.title }}</div>
+    {% if page.brief %}<div style="font:italic 15px/1.5 Georgia,serif;color:#333;margin:8px 0 4px;">{{ page.brief }}</div>{% endif %}
+    {% for s in page.stories %}
+    <div style="padding:12px 0;{% if not loop.last %}border-bottom:1px solid #e2dccd;{% endif %}">
+      <a href="{{ s.link }}" style="font:700 18px/1.3 Georgia,serif;color:#111;text-decoration:none;">{{ s.headline }}</a>
+      <div style="font:15px/1.55 Georgia,serif;color:#222;margin-top:5px;">{{ s.summary }}</div>
+      <div style="font:12px/1.4 Arial,Helvetica,sans-serif;color:#777;margin-top:5px;">{{ s.source }} · <a href="{{ s.link }}" style="color:#b3261e;">Read the full story</a></div>
+    </div>
+    {% endfor %}
+    {% if page.disclaimer %}<div style="font:12px/1.4 Arial,Helvetica,sans-serif;color:#7a5b00;background:#fff6db;padding:8px 10px;margin:6px 0 4px;">{{ page.disclaimer }}</div>{% endif %}
+  </td></tr>
+  {% endfor %}
+  <tr><td style="padding:20px 28px 26px;border-top:3px double #1a1a1a;text-align:center;font:12px/1.6 Arial,Helvetica,sans-serif;color:#666;">
+    Stories are chosen and summarised by AI from public news sources. Every story links to its original source.<br>
+    Paperboy LN AI Times · a project by Lakshmi Narayana · <a href="{{ unsubscribe_url }}" style="color:#666;">Unsubscribe</a>
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>

@@ -45,4 +45,5 @@ class Mailer:
             json={"from": self.sender, "to": [to], "subject": subject, "html": html, "headers": headers},
             timeout=30,
         )
-        r.raise_for_status()
+        if not r.ok:  # show Resend's reason without printing the reader's address
+            raise RuntimeError(f"Resend {r.status_code}: {r.text[:300]}")
