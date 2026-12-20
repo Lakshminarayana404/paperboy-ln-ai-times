@@ -6,6 +6,6 @@
 {const m=document.getElementById("m"),t=new URLSearchParams(location.search).get("token"),c=window.PAPERBOY||{};
 if(!t){m.textContent="This link is missing its token. Please use the link from your email."}
 else if(!c.supabaseUrl){m.textContent="Demo mode: this page works once the project is connected."}
-else fetch(c.supabaseUrl+"/rest/v1/rpc/unsubscribe",{method:"POST",headers:{apikey:c.supabaseAnonKey,Authorization:"Bearer "+c.supabaseAnonKey,"Content-Type":"application/json"},body:JSON.stringify({p_token:t})})
+else fetch(c.supabaseUrl+"/rest/v1/rpc/unsubscribe",{method:"POST",headers:Object.assign({apikey:c.supabaseAnonKey,"Content-Type":"application/json"},c.supabaseAnonKey.startsWith("sb_")?{}:{Authorization:"Bearer "+c.supabaseAnonKey}),body:JSON.stringify({p_token:t})})
 .then(r=>r.ok?r.json():Promise.reject()).then(ok=>{m.textContent=ok?"You're unsubscribed. No more papers will be sent. You can sign up again anytime.":"This link was already used or has expired."}).catch(()=>{m.textContent="Something went wrong. Please try again later."});}
 </script></body></html>

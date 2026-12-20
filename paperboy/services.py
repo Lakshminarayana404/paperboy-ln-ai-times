@@ -13,7 +13,9 @@ class Subscribers:
     def __init__(self):
         self.url = os.environ["SUPABASE_URL"].rstrip("/") + "/rest/v1/subscribers"
         key = os.environ["SUPABASE_SERVICE_KEY"]
-        self.h = {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        self.h = {"apikey": key, "Content-Type": "application/json"}
+        if not key.startswith("sb_"):  # legacy JWT keys also go in the Authorization header
+            self.h["Authorization"] = f"Bearer {key}"
 
     def with_status(self, status: str) -> list[dict]:
         r = requests.get(self.url, headers=self.h, params={"status": f"eq.{status}", "select": "*"}, timeout=30)
