@@ -81,7 +81,12 @@ class Editor:
             "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"},
         }
         for attempt in range(3):
-            r = requests.post(API.format(model=self.model), params={"key": self.api_key}, json=body, timeout=60)
+            try:
+                r = requests.post(API.format(model=self.model), params={"key": self.api_key}, json=body, timeout=150)
+            except requests.exceptions.Timeout:
+                if attempt == 2:
+                    raise
+                continue
             if r.status_code == 404 and not self._resolved:  # model renamed or retired: find one that exists
                 self.model, self._resolved = self._pick_model(), True
                 continue

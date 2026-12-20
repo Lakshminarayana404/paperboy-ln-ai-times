@@ -6,7 +6,7 @@ on:
         description: "Test reader email (must be your Resend account email until a domain is verified)"
         required: true
 permissions:
-  contents: read
+  contents: write   # to publish proof screenshots to the e2e-proof branch
 jobs:
   e2e:
     runs-on: ubuntu-latest
@@ -42,6 +42,12 @@ jobs:
                   pg.goto("file://" + os.path.abspath("proof/edition.html"))
                   pg.screenshot(path="proof/4-newspaper.png", full_page=True)
           PY
+      - name: Publish proof screenshots to the e2e-proof branch
+        if: always()
+        run: |
+          cd proof && rm -f edition.html && git init -q -b e2e-proof && git add -A
+          git -c user.name="paperboy-bot" -c user.email="paperboy-bot@users.noreply.github.com" commit -qm "E2E proof $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" e2e-proof
       - uses: actions/upload-artifact@v4
         if: always()
         with:

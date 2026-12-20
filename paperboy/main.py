@@ -72,7 +72,10 @@ def run(now_utc: datetime | None = None):
                 mail.send(sub["email"], "Confirm your Paperboy LN AI Times subscription", confirm_email(sub))
             except Exception as exc:  # one bad address must not stop everyone else's paper
                 print(f"! confirmation failed for subscriber {sub['id']}: {exc}")
-                failures += 1
+                if "Resend 4" in str(exc):  # permanent (e.g. unverified recipient): don't retry every hour
+                    db.mark(sub["id"], confirm_sent_at=now_utc.isoformat())
+                else:
+                    failures += 1
                 continue
             db.mark(sub["id"], confirm_sent_at=now_utc.isoformat())
             print(f"confirmation sent to subscriber {sub['id']}")
