@@ -22,7 +22,8 @@ def render(profile: dict, pages: list[dict], when: datetime, unsubscribe_url: st
         title=title,
         edition=edition,
         date=when.strftime("%A, %B %-d, %Y"),
-        pages=[p for p in pages if p["stories"]],
+        pages=[p for p in pages if p.get("lead")],
+        teaser=" · ".join(p["lead"]["headline"] for p in pages if p.get("lead"))[:180],
         unsubscribe_url=unsubscribe_url,
     )
 

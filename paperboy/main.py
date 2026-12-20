@@ -16,10 +16,13 @@ from zoneinfo import ZoneInfo
 from . import render
 from .editor import Editor, OfflineEditor
 from .feeds import Story, fetch, parse_feed
-from .sections import ADVICE_DISCLAIMERS, SECTIONS, feeds_for
+from concurrent.futures import ThreadPoolExecutor
+
+from .sections import ADVICE_DISCLAIMERS, EXPLAINER_PAGES, SECTIONS, feeds_for, section_emoji
 
 MAX_PAGES = 6
-STORIES_PER_PAGE = 3
+MAIN_STORIES = 2
+QUICK_BITES = 3
 FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
 
 
@@ -27,25 +30,31 @@ def site(path: str, token: str) -> str:
     return f"{os.environ.get('SITE_URL', 'https://example.com').rstrip('/')}/{path}?token={token}"
 
 
+def build_page(key: str, profile: dict, editor: Editor, offline: bool = False) -> dict:
+    title, emoji, desc = SECTIONS[key]
+    if key == "career" and profile.get("role"):
+        title = f"{profile['role'].strip().title()} Today"
+    if offline:
+        fx = FIXTURES / f"{key}.xml"
+        stories: list[Story] = parse_feed(fx.read_bytes()) if fx.exists() else []
+    else:
+        stories = fetch(feeds_for(key, profile))
+    with_photos = sum(1 for s in stories if s.image)
+    print(f"  {title}: {len(stories)} candidates ({with_photos} with photos)")
+    args = (profile, title, desc, stories, MAIN_STORIES, QUICK_BITES, key in EXPLAINER_PAGES)
+    try:
+        edited = editor.edit_page(*args)
+    except Exception as exc:  # if the AI call fails, still deliver a clean page
+        print(f"  ! editor failed for {title}: {exc}; using plain layout")
+        edited = OfflineEditor().edit_page(*args)
+    return {"key": key, "title": title, "emoji": section_emoji(key, profile),
+            "disclaimer": ADVICE_DISCLAIMERS.get(key), **edited}
+
+
 def build_pages(profile: dict, editor: Editor, offline: bool = False) -> list[dict]:
-    pages = []
-    for key in [s for s in profile.get("sections", []) if s in SECTIONS][:MAX_PAGES]:
-        title, desc = SECTIONS[key]
-        if key == "career" and profile.get("role"):
-            title = f"{profile['role'].strip().title()} Today"
-        if offline:
-            fx = FIXTURES / f"{key}.xml"
-            stories: list[Story] = parse_feed(fx.read_bytes()) if fx.exists() else []
-        else:
-            stories = fetch(feeds_for(key, profile))
-        print(f"  {title}: {len(stories)} candidates")
-        try:
-            edited = editor.edit_page(profile, title, desc, stories, STORIES_PER_PAGE)
-        except Exception as exc:  # if the AI call fails, still deliver the headlines
-            print(f"  ! editor failed for {title}: {exc}; using headlines")
-            edited = OfflineEditor().edit_page(profile, title, desc, stories, STORIES_PER_PAGE)
-        pages.append({"title": title, "disclaimer": ADVICE_DISCLAIMERS.get(key), **edited})
-    return pages
+    keys = [s for s in profile.get("sections", []) if s in SECTIONS][:MAX_PAGES]
+    with ThreadPoolExecutor(max_workers=3) as pool:  # pages are built in parallel to stay fast
+        return list(pool.map(lambda k: build_page(k, profile, editor, offline), keys))
 
 
 def confirm_email(sub: dict) -> str:

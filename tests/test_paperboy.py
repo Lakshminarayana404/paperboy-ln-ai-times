@@ -26,11 +26,21 @@ def test_every_section_has_feeds_or_needs_input():
 
 def test_editor_drops_invented_or_duplicate_picks():
     stories = [Story("A", "https://a", "S1", "x"), Story("B", "https://b", "S2", "y")]
-    data = {"brief": "b", "stories": [{"index": 1, "headline": "H", "summary": "s"},
-                                       {"index": 1, "headline": "dup"}, {"index": 9, "headline": "fake"},
-                                       {"index": "0", "headline": "bad type"}]}
-    out = Editor._validate(data, stories, 3)
-    assert [s["link"] for s in out["stories"]] == ["https://b"]
+    data = {"brief": "b", "lead": {"index": 9, "headline": "fake lead"},
+            "stories": [{"index": 1, "headline": "H", "summary": "s"},
+                        {"index": 1, "headline": "dup"}, {"index": 9, "headline": "fake"},
+                        {"index": "0", "headline": "bad type"}],
+            "quick": [{"index": 1, "line": "dup"}, {"index": 0, "line": "ok"}]}
+    out = Editor._validate(data, stories, 2, 3)
+    assert out["lead"]["link"] == "https://b"  # invalid lead replaced by the first real story
+    assert out["stories"] == []
+    assert [q["link"] for q in out["quick"]] == ["https://a"]
+
+
+def test_flow_diagram_needs_three_steps():
+    stories = [Story("A", "https://a", "S1", "x")]
+    out = Editor._validate({"lead": {"index": 0, "headline": "H", "flow": ["one", "two"]}}, stories, 2, 3)
+    assert out["lead"]["flow"] == []
 
 
 def test_offline_edition_renders_with_disclaimer_and_name():
@@ -43,7 +53,9 @@ def test_offline_edition_renders_with_disclaimer_and_name():
 
 
 def test_html_is_escaped():
-    pages = [{"title": "T", "brief": "<b>x</b>", "disclaimer": None,
-              "stories": [{"headline": "<script>alert(1)</script>", "summary": "s", "link": "https://x", "source": "S"}]}]
+    lead = {"headline": "<script>alert(1)</script>", "summary": "s", "link": "https://x", "source": "S",
+            "image": "", "kicker": "", "why": "", "example": "", "flow": []}
+    pages = [{"key": "ai", "title": "T", "emoji": "🤖", "brief": "<b>x</b>", "disclaimer": None,
+              "lead": lead, "stories": [], "quick": [], "explainer": None}]
     html = render.render(PROFILE, pages, datetime(2026, 12, 21))
     assert "<script>alert(1)" not in html

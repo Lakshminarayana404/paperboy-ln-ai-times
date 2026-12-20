@@ -1,34 +1,167 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{ title }}</title></head>
-<body style="margin:0;padding:0;background:#ece8df;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ece8df;">
-<tr><td align="center" style="padding:24px 12px;">
-<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;background:#fbfaf6;border:1px solid #d9d3c4;">
-  <tr><td style="padding:26px 28px 10px;text-align:center;border-bottom:3px double #1a1a1a;">
-    <div style="font:600 11px/1.4 Arial,Helvetica,sans-serif;letter-spacing:.5px;color:#555;">{{ date }} &nbsp;·&nbsp; {{ edition }}</div>
-    <div style="font:700 40px/1.1 Georgia,'Times New Roman',serif;color:#111;margin:8px 0 6px;">{{ title }}</div>
-    <div style="font:italic 13px/1.4 Georgia,serif;color:#555;">Your personal AI newspaper, delivered by Paperboy LN AI Times</div>
-  </td></tr>
-  {% for page in pages %}
-  <tr><td style="padding:22px 28px 6px;">
-    <div style="font:700 11px/1 Arial,Helvetica,sans-serif;letter-spacing:1px;color:#b3261e;">PAGE {{ loop.index }}</div>
-    <div style="font:700 24px/1.2 Georgia,serif;color:#111;margin:6px 0 4px;border-bottom:1px solid #1a1a1a;padding-bottom:6px;">{{ page.title }}</div>
-    {% if page.brief %}<div style="font:italic 15px/1.5 Georgia,serif;color:#333;margin:8px 0 4px;">{{ page.brief }}</div>{% endif %}
-    {% for s in page.stories %}
-    <div style="padding:12px 0;{% if not loop.last %}border-bottom:1px solid #e2dccd;{% endif %}">
-      <a href="{{ s.link }}" style="font:700 18px/1.3 Georgia,serif;color:#111;text-decoration:none;">{{ s.headline }}</a>
-      <div style="font:15px/1.55 Georgia,serif;color:#222;margin-top:5px;">{{ s.summary }}</div>
-      <div style="font:12px/1.4 Arial,Helvetica,sans-serif;color:#777;margin-top:5px;">{{ s.source }} · <a href="{{ s.link }}" style="color:#b3261e;">Read the full story</a></div>
-    </div>
-    {% endfor %}
-    {% if page.disclaimer %}<div style="font:12px/1.4 Arial,Helvetica,sans-serif;color:#7a5b00;background:#fff6db;padding:8px 10px;margin:6px 0 4px;">{{ page.disclaimer }}</div>{% endif %}
-  </td></tr>
-  {% endfor %}
-  <tr><td style="padding:20px 28px 26px;border-top:3px double #1a1a1a;text-align:center;font:12px/1.6 Arial,Helvetica,sans-serif;color:#666;">
-    Stories are chosen and summarised by AI from public news sources. Every story links to its original source.<br>
-    Paperboy LN AI Times · a project by Lakshmi Narayana · <a href="{{ unsubscribe_url }}" style="color:#666;">Unsubscribe</a>
-  </td></tr>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{ title }}</title>
+</head>
+{%- set serif = "Georgia,'Times New Roman',Times,serif" -%}
+{%- set sans = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" -%}
+{%- set colors = {"career":"#b3261e","ai":"#5b2a86","immigration":"#0b5394","jobs":"#1b6e3a","health":"#0f7c7c",
+                  "sports":"#c25e00","world":"#1f3b57","business":"#7a5c00","local":"#6d2e46","entertainment":"#a0236c"} -%}
+<body style="margin:0;padding:0;background:#ece6d9;">
+<div style="display:none;max-height:0;overflow:hidden;">{{ teaser }}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ece6d9;">
+<tr><td align="center" style="padding:16px 8px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:680px;background:#fffdf7;border:1px solid #d8cfbd;">
+
+<!-- MASTHEAD -->
+<tr><td style="padding:14px 22px 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    <td style="font:11px {{ sans }};color:#555;letter-spacing:.5px;text-transform:uppercase;">{{ date }}</td>
+    <td align="right" style="font:11px {{ sans }};color:#555;letter-spacing:.5px;text-transform:uppercase;">{{ edition }}</td>
+  </tr></table>
+</td></tr>
+<tr><td align="center" style="padding:6px 22px 4px;border-bottom:4px double #111;">
+  <div style="font:900 46px/1.05 {{ serif }};color:#111;letter-spacing:-1px;">{{ title }}</div>
+  <div style="font:italic 13px {{ serif }};color:#444;padding:6px 0 10px;">Your personal AI newspaper · delivered by <b>Paperboy LN AI Times</b></div>
+</td></tr>
+
+<!-- INSIDE TODAY -->
+<tr><td style="padding:14px 22px 4px;">
+  <div style="font:700 11px {{ sans }};color:#b3261e;letter-spacing:1.5px;text-transform:uppercase;padding-bottom:6px;">📰 Inside today</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+  {%- for p in pages %}
+    <tr><td style="padding:5px 0;border-bottom:1px dotted #cfc6b4;font:14px/1.4 {{ serif }};color:#222;">
+      <span style="font-size:16px;">{{ p.emoji }}</span>
+      <b style="color:{{ colors.get(p.key, '#111') }};">{{ p.title }}</b>
+      {%- if p.lead %} — {{ p.lead.headline }}{% endif %}
+    </td></tr>
+  {%- endfor %}
+  </table>
+</td></tr>
+
+{%- for p in pages %}
+{%- set c = colors.get(p.key, "#111") %}
+<!-- PAGE: {{ p.title }} -->
+<tr><td style="padding:22px 22px 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    <td style="background:{{ c }};color:#fff;padding:7px 12px;font:800 15px {{ sans }};letter-spacing:1px;text-transform:uppercase;">
+      {{ p.emoji }}&nbsp; {{ p.title }}
+    </td>
+    <td align="right" style="background:{{ c }};color:#fff;padding:7px 12px;font:11px {{ sans }};opacity:.9;">PAGE {{ loop.index }}</td>
+  </tr></table>
+  {%- if p.brief %}
+  <div style="font:italic 14px/1.5 {{ serif }};color:#444;padding:8px 0 2px;border-bottom:1px solid #ddd;">{{ p.brief }}</div>
+  {%- endif %}
+</td></tr>
+
+{%- if p.lead %}{% set s = p.lead %}
+<!-- LEAD STORY -->
+<tr><td style="padding:14px 22px 0;">
+  {%- if s.kicker %}<div style="font:800 11px {{ sans }};color:{{ c }};letter-spacing:1.5px;">{{ s.kicker }}</div>{% endif %}
+  <a href="{{ s.link }}" style="text-decoration:none;color:#111;">
+    <div style="font:800 28px/1.15 {{ serif }};color:#111;padding:4px 0 10px;">{{ s.headline }}</div>
+  </a>
+  {%- if s.image %}
+  <a href="{{ s.link }}"><img src="{{ s.image }}" alt="" width="636" style="display:block;width:100%;max-width:636px;height:auto;border:0;"></a>
+  <div style="font:11px {{ sans }};color:#888;padding:4px 0 0;">Photo: {{ s.source }}</div>
+  {%- endif %}
+  <div style="font:16px/1.6 {{ serif }};color:#222;padding:10px 0 0;">{{ s.summary }}</div>
+
+  {%- if s.why %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;"><tr>
+    <td style="background:#fff4d6;border-left:4px solid #e0a800;padding:10px 12px;font:15px/1.5 {{ serif }};color:#333;">
+      <b style="font-family:{{ sans }};font-size:12px;letter-spacing:1px;color:#8a6500;">📌 WHY IT MATTERS TO YOU</b><br>{{ s.why }}
+    </td></tr></table>
+  {%- endif %}
+  {%- if s.example %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;"><tr>
+    <td style="background:#e9f3ff;border-left:4px solid #2f7de1;padding:10px 12px;font:15px/1.5 {{ serif }};color:#333;">
+      <b style="font-family:{{ sans }};font-size:12px;letter-spacing:1px;color:#1d5aa8;">💡 REAL-WORLD EXAMPLE</b><br>{{ s.example }}
+    </td></tr></table>
+  {%- endif %}
+  {%- if s.flow %}
+  <!-- FLOW DIAGRAM -->
+  <div style="font:700 12px {{ sans }};letter-spacing:1px;color:#555;padding:14px 0 6px;">🧭 HOW IT WORKS</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    {%- for step in s.flow %}
+    <td valign="middle" align="center" style="background:#f6f1e6;border:1.5px solid {{ c }};border-radius:6px;padding:8px 4px;font:600 12px/1.3 {{ sans }};color:#222;">
+      <div style="font:800 11px {{ sans }};color:{{ c }};">{{ loop.index }}</div>{{ step }}
+    </td>
+    {%- if not loop.last %}<td valign="middle" align="center" style="width:18px;font:800 16px {{ sans }};color:{{ c }};">→</td>{% endif %}
+    {%- endfor %}
+  </tr></table>
+  {%- endif %}
+  <div style="padding:10px 0 4px;font:12px {{ sans }};color:#666;">{{ s.source }} · <a href="{{ s.link }}" style="color:{{ c }};font-weight:700;">Read the full story →</a></div>
+</td></tr>
+{%- endif %}
+
+{%- for s in p.stories %}
+<!-- STORY -->
+<tr><td style="padding:12px 22px 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #ddd;"><tr>
+    {%- if s.image %}
+    <td valign="top" width="150" style="padding:12px 14px 0 0;">
+      <a href="{{ s.link }}"><img src="{{ s.image }}" alt="" width="150" style="display:block;width:150px;height:auto;border:0;"></a>
+    </td>
+    {%- endif %}
+    <td valign="top" style="padding:12px 0 0;">
+      <a href="{{ s.link }}" style="text-decoration:none;"><div style="font:700 19px/1.25 {{ serif }};color:#111;">{{ s.headline }}</div></a>
+      <div style="font:14px/1.55 {{ serif }};color:#333;padding-top:6px;">{{ s.summary }}</div>
+      {%- if s.why %}<div style="font:13px/1.5 {{ serif }};color:#8a6500;padding-top:6px;">📌 {{ s.why }}</div>{% endif %}
+      <div style="font:11px {{ sans }};color:#777;padding-top:6px;">{{ s.source }} · <a href="{{ s.link }}" style="color:{{ c }};">Read more</a></div>
+    </td>
+  </tr></table>
+</td></tr>
+{%- endfor %}
+
+{%- if p.explainer %}{% set e = p.explainer %}
+<!-- EXPLAINER -->
+<tr><td style="padding:16px 22px 0;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:2px solid #111;background:#fbf7ee;"><tr><td style="padding:12px 14px;">
+    <div style="font:800 12px {{ sans }};letter-spacing:1px;color:{{ c }};">🎓 LEARN IN 2 MINUTES</div>
+    <div style="font:800 19px/1.3 {{ serif }};color:#111;padding:4px 0 6px;">{{ e.title | replace("Learn in 2 minutes: ", "") }}</div>
+    <div style="font:15px/1.55 {{ serif }};color:#333;">{{ e.body }}</div>
+    {%- if e.steps %}
+    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:8px;">
+    {%- for st in e.steps %}
+      <tr><td valign="top" style="font:800 13px {{ sans }};color:#fff;background:{{ c }};width:22px;height:22px;line-height:22px;text-align:center;border-radius:11px;">{{ loop.index }}</td>
+          <td style="font:14px/1.45 {{ serif }};color:#222;padding:2px 0 6px 8px;">{{ st }}</td></tr>
+    {%- endfor %}
+    </table>
+    {%- endif %}
+  </td></tr></table>
+</td></tr>
+{%- endif %}
+
+{%- if p.quick %}
+<!-- QUICK BITES -->
+<tr><td style="padding:14px 22px 0;">
+  <div style="font:800 11px {{ sans }};letter-spacing:1.5px;color:{{ c }};border-top:2px solid {{ c }};padding-top:8px;">⚡ QUICK BITES</div>
+  {%- for q in p.quick %}
+  <div style="font:13px/1.5 {{ serif }};color:#333;padding:5px 0;border-bottom:1px dotted #d5ccb9;">
+    ▪ {{ q.line }} <a href="{{ q.link }}" style="color:#777;font:11px {{ sans }};">({{ q.source }})</a>
+  </div>
+  {%- endfor %}
+</td></tr>
+{%- endif %}
+
+{%- if p.disclaimer %}
+<tr><td style="padding:8px 22px 0;font:italic 12px {{ sans }};color:#8a8a8a;">⚠️ {{ p.disclaimer }}</td></tr>
+{%- endif %}
+{%- endfor %}
+
+<!-- FOOTER -->
+<tr><td style="padding:26px 22px 18px;">
+  <div style="border-top:4px double #111;padding-top:10px;font:12px/1.6 {{ sans }};color:#666;text-align:center;">
+    Stories are chosen and explained by AI from public news sources. Every story links to its original source.<br>
+    <b>Paperboy LN AI Times</b> · a project by Lakshmi Narayana · <a href="{{ unsubscribe_url }}" style="color:#666;">Unsubscribe</a>
+  </div>
+</td></tr>
 </table>
-</td></tr></table>
-</body></html>
+</td></tr>
+</table>
+</body>
+</html>
