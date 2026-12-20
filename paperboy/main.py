@@ -71,15 +71,19 @@ def run(now_utc: datetime | None = None):
             db.mark(sub["id"], confirm_sent_at=now_utc.isoformat())
             print(f"confirmation sent to subscriber {sub['id']}")
 
-    for sub in db.with_status("active"):
+    send_now = os.environ.get("SEND_NOW_EMAIL", "").strip().lower()
+    candidates = db.with_status("active") + (db.with_status("pending") if send_now else [])
+    for sub in candidates:
         local = now_utc.astimezone(ZoneInfo(sub.get("timezone") or "America/Phoenix"))
-        if local.hour != sub["delivery_hour"] or sub.get("last_sent_on") == local.date().isoformat():
+        forced = bool(send_now) and sub["email"].lower() == send_now
+        if not forced and (local.hour != sub["delivery_hour"] or sub.get("last_sent_on") == local.date().isoformat()):
             continue
         print(f"edition for subscriber {sub['id']}")
         pages = build_pages(sub, editor)
         unsub = site("unsubscribe.html", sub["token"])
         mail.send(sub["email"], render.subject(sub, local), render.render(sub, pages, local, unsub), unsub)
-        db.mark_sent(sub["id"], local.date())
+        if not forced:
+            db.mark_sent(sub["id"], local.date())
 
 
 def preview(profile_path: str, out: str, offline: bool):

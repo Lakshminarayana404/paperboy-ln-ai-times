@@ -2,7 +2,12 @@ name: Deliver newspapers
 on:
   schedule:
     - cron: "5 * * * *"   # every hour; each reader gets their paper at their own local delivery hour
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      send_now_email:
+        description: "Test: send a paper right now to this subscriber's email (leave empty for normal run)"
+        required: false
+        default: ""
 permissions:
   contents: read
 concurrency:
@@ -28,3 +33,4 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           MAIL_FROM: ${{ vars.MAIL_FROM }}
           SITE_URL: ${{ vars.SITE_URL }}
+          SEND_NOW_EMAIL: ${{ github.event.inputs.send_now_email }}
